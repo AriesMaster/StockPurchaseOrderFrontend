@@ -23,6 +23,8 @@
       <a routerLink="/dashboard/products" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Products</a>
       <a routerLink="/dashboard/purchase-orders" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Purchase orders</a>
       @if(auth.role()==='ADMIN'||auth.role()==='APPROVER'){<a routerLink="/dashboard/approvals" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Approvals</a>}
+      @if(auth.role()==='ADMIN'||auth.role()==='WAREHOUSE_OFFICER'){<a routerLink="/dashboard/deliveries" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Deliveries</a>}
+      <a routerLink="/dashboard/inventory" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Inventory</a>
     </nav>
     <p class="label">Coming soon</p>
     <p class="hint">These modules are being developed.</p>
