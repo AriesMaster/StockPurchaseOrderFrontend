@@ -90,7 +90,7 @@ export class PurchaseOrderDirectory {
  }
  changeStatus(value:string){
   if(this.loading())return;
-  this.status.set(this.statuses.find(status=>status===value));this.load(0);
+  this.status.set(this.statuses.find(status=>status===value)??(this.approvalQueue?'PENDING_APPROVAL':undefined));this.load(0);
  }
  changeSize(value:string){
   if(this.loading()||![10,20,50].includes(Number(value)))return;
