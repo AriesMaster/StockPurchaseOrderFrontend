@@ -2,11 +2,12 @@
 <app-page-header title="Purchase orders" description="Prepare and track purchases from your suppliers." />
 @if(formOpen() && canCreate()){
 <section class="surface-card editor-card" aria-labelledby="create-heading">
-  <div class="heading"><div><h2 id="create-heading">Create purchase order</h2><p class="muted">Select an active supplier and add products to your draft.</p></div><button type="button" (click)="cancel()" [disabled]="saving() || supplierLoading() || productLoading()">Cancel</button></div>
+  <div class="heading"><div><h2 id="create-heading">{{editingId()===null?'Create purchase order':'Edit draft #'+editingId()}}</h2><p class="muted">Select an active supplier and add products to your draft.</p></div><button type="button" (click)="cancel()" [disabled]="saving() || supplierLoading() || productLoading()">Cancel</button></div>
   @if(formError()){<p class="feedback error" role="alert">{{formError()}}</p>}
   <div class="compact-pickers">
     <section class="picker">
       <h3>Supplier</h3>
+      @if(editingId()!==null){<p>{{selectedSupplier()?.name}}</p><small>Supplier cannot be changed on an existing draft.</small>}@else{
       <form class="toolbar" (submit)="$event.preventDefault();searchSuppliers(supplierQuery.value)">
         <input #supplierQuery aria-label="Search suppliers" placeholder="Find supplier…" maxlength="150" />
         <button type="submit" [disabled]="supplierLoading()||saving()||productLoading()">Search</button>
@@ -18,6 +19,7 @@
       </select>
       @if(selectedSupplier();as supplier){<p class="selection">Selected: <strong>{{supplier.name}}</strong></p><small>Changing supplier clears order items.</small>}
       @if(supplierPage();as data){<div class="pager"><small>Page {{data.totalPages?data.number+1:0}} of {{data.totalPages}}</small><button type="button" [disabled]="supplierLoading()||saving()||productLoading()||data.number===0" (click)="loadSuppliers(data.number-1)">Previous</button><button type="button" [disabled]="supplierLoading()||saving()||productLoading()||data.number+1>=data.totalPages" (click)="loadSuppliers(data.number+1)">Next</button></div>}
+      }
     </section>
     <section class="picker">
       <h3>Add order items</h3>
@@ -42,11 +44,15 @@
       <tr><td><strong>{{line.product.name}}</strong><small>{{line.product.sku}}</small></td><td>{{line.product.unitPrice | currency:'ZAR':'R':'1.2-2'}}</td><td><input #qty type="number" min="1" max="2147483647" step="1" class="quantity" [attr.aria-label]="'Quantity for '+line.product.name" [value]="line.quantity" [disabled]="saving()" [attr.aria-invalid]="!validQuantity(line.quantity)" (input)="changeQuantity(line.product.sku,qty.valueAsNumber)" />@if(!validQuantity(line.quantity)){<small class="error">Enter a positive whole number.</small>}</td><td>{{validQuantity(line.quantity)?(line.product.unitPrice*line.quantity | currency:'ZAR':'R':'1.2-2'):'—'}}</td><td><button type="button" [disabled]="saving()" (click)="removeProduct(line.product.sku)">Remove</button></td></tr>
     }@empty{<tr><td colspan="5" class="empty">Add at least one product to create an order.</td></tr>}
   </tbody></table></div>
-  <div class="heading total"><div><small>Estimated total · final prices confirmed by server</small><strong>{{estimatedTotal() | currency:'ZAR':'R':'1.2-2'}}</strong></div><button type="button" class="primary" [disabled]="!valid()||saving()||loading()" (click)="save()">{{saving()?'Creating…':'Create draft order'}}</button></div>
+  <div class="heading total"><div><small>Estimated total · final prices confirmed by server</small><strong>{{estimatedTotal() | currency:'ZAR':'R':'1.2-2'}}</strong></div><button type="button" class="primary" [disabled]="!valid()||saving()||loading()" (click)="save()">{{saving()?'Saving…':editingId()===null?'Create draft order':'Save changes'}}</button></div>
 </section>}
 @if(detail();as order){
 <section class="surface-card editor-card" aria-labelledby="detail-heading">
- <div class="heading"><div><h2 id="detail-heading">Purchase order #{{order.id}}</h2><p class="muted">{{order.supplierName}} · {{order.createdAt | date:'medium'}}</p></div><button type="button" (click)="detail.set(null)">Close details</button></div>
+ <div class="heading"><div><h2 id="detail-heading">Purchase order #{{order.id}}</h2><p class="muted">{{order.supplierName}} · {{order.createdAt | date:'medium'}}</p></div><button type="button" [disabled]="saving()" (click)="detail.set(null);confirmingCancel.set(false)">Close details</button></div>
+ @if(canCreate()&&order.status==='DRAFT'){
+ <div class="toolbar"><button type="button" [disabled]="saving()||detailLoading()" (click)="editDraft(order)">Edit draft</button><button type="button" [disabled]="saving()||detailLoading()" (click)="confirmingCancel.set(true)">Cancel order</button></div>
+ @if(confirmingCancel()){<p role="alert">Cancel this draft permanently?</p><div class="toolbar"><button type="button" [disabled]="saving()||loading()" (click)="cancelOrder(order)">Confirm cancellation</button><button type="button" [disabled]="saving()" (click)="confirmingCancel.set(false)">Keep order</button></div>}
+ }
  <p><span class="status" [attr.data-status]="order.status">{{statusLabel(order.status)}}</span></p>
  <div class="table-scroll"><table><thead><tr><th>Product</th><th>Unit price</th><th>Ordered</th><th>Received</th><th>Outstanding</th><th>Line total</th></tr></thead><tbody>
  @for(line of order.lines;track line.sku){<tr><td><strong>{{line.productName}}</strong><small>{{line.sku}}</small></td><td>{{line.unitPrice | currency:'ZAR':'R':'1.2-2'}}</td><td>{{line.orderedQuantity}}</td><td>{{line.receivedQuantity}}</td><td>{{line.outstandingQuantity}}</td><td>{{line.lineTotal | currency:'ZAR':'R':'1.2-2'}}</td></tr>}
@@ -61,7 +67,7 @@
  @if(loading()){<p role="status">Loading purchase orders…</p>}
  @if(page();as data){
  <div class="table-scroll"><table><thead><tr><th>Order</th><th>Supplier</th><th>Created</th><th>Status</th><th>Total</th><th>Actions</th></tr></thead><tbody>
- @for(order of data.content;track order.id){<tr><td><strong>#{{order.id}}</strong></td><td>{{order.supplierName}}</td><td>{{order.createdAt | date:'mediumDate'}}</td><td><span class="status" [attr.data-status]="order.status">{{statusLabel(order.status)}}</span></td><td>{{order.total | currency:'ZAR':'R':'1.2-2'}}</td><td><button type="button" [disabled]="formOpen()||detailLoading()" (click)="view(order.id)">View details</button></td></tr>}
+ @for(order of data.content;track order.id){<tr><td><strong>#{{order.id}}</strong></td><td>{{order.supplierName}}</td><td>{{order.createdAt | date:'mediumDate'}}</td><td><span class="status" [attr.data-status]="order.status">{{statusLabel(order.status)}}</span></td><td>{{order.total | currency:'ZAR':'R':'1.2-2'}}</td><td><button type="button" [disabled]="formOpen()||detailLoading()||saving()" (click)="view(order.id)">View details</button></td></tr>}
  @empty{<tr><td colspan="6" class="empty">No purchase orders found.</td></tr>}
  </tbody></table></div>
  <div class="pager"><span>{{data.totalElements}} {{data.totalElements===1?'order':'orders'}} · Page {{data.totalPages?data.number+1:0}} of {{data.totalPages}}</span><div class="toolbar"><label>Rows per page <select #sizeSelect [value]="pageSize()" [disabled]="loading()" (change)="changeSize(sizeSelect.value)"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></label><button type="button" [disabled]="loading()||data.number===0" (click)="load(data.number-1)">Previous</button><button type="button" [disabled]="loading()||data.number+1>=data.totalPages" (click)="load(data.number+1)">Next</button></div></div>

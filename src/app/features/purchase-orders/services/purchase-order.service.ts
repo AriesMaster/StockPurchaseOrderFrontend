@@ -13,6 +13,12 @@ export class PurchaseOrderService {
     return this.http.get<PurchaseOrderPage>(this.url, { params });
   }
   get(id: number) { return this.http.get<PurchaseOrder>(this.url + '/' + id); }
+  update(id:number, request:CreatePurchaseOrderRequest) {
+    return this.http.get<void>('/api/auth/csrf').pipe(switchMap(()=>this.http.put<PurchaseOrder>(this.url+'/'+id,request)));
+  }
+  cancel(id:number) {
+    return this.http.get<void>('/api/auth/csrf').pipe(switchMap(()=>this.http.patch<PurchaseOrder>(this.url+'/'+id+'/cancel',null)));
+  }
   create(request: CreatePurchaseOrderRequest) {
     return this.http.get<void>('/api/auth/csrf').pipe(switchMap(() => this.http.post<PurchaseOrder>(this.url, request)));
   }

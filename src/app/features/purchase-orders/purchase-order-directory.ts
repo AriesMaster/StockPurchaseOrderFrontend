@@ -12,7 +12,7 @@ import { SupplierCatalogueService, SupplierOffer, OfferPage } from '../suppliers
 import { PurchaseOrderService } from './services/purchase-order.service';
 import { PurchaseOrder, PurchaseOrderPage, PurchaseOrderStatus } from './models/purchase-order.models';
 
-interface DraftLine { product: SupplierOffer; quantity: number; }
+interface DraftLine { product: Pick<SupplierOffer,"sku"|"name"|"unitPrice">; quantity: number; }
 
 @Component({
  selector: 'app-purchase-order-directory',
@@ -34,6 +34,8 @@ export class PurchaseOrderDirectory {
  readonly loading=signal(false);
  readonly saving=signal(false);
  readonly formOpen=signal(false);
+ readonly editingId=signal<number|null>(null);
+ readonly confirmingCancel=signal(false);
  readonly notice=signal('');
  readonly error=signal('');
  readonly formError=signal('');
@@ -45,7 +47,7 @@ export class PurchaseOrderDirectory {
  readonly productLoading=signal(false);
  readonly supplierError=signal('');
  readonly productError=signal('');
- readonly selectedSupplier=signal<Supplier|null>(null);
+ readonly selectedSupplier=signal<Pick<Supplier,"id"|"name">|null>(null);
  readonly lines=signal<DraftLine[]>([]);
  readonly estimatedTotal=computed(()=>this.lines().reduce((sum,line)=>sum+line.product.unitPrice*(this.validQuantity(line.quantity)?line.quantity:0),0));
  readonly valid=computed(()=>!!this.selectedSupplier() && this.lines().length>0 && this.lines().length<=100 && this.lines().every(line=>this.validQuantity(line.quantity)));
@@ -71,7 +73,7 @@ export class PurchaseOrderDirectory {
  }
  openForm(){
   if(!this.canCreate()||this.saving()||this.formOpen())return;
-  this.detail.set(null);this.notice.set('');this.formError.set('');
+  this.editingId.set(null);this.confirmingCancel.set(false);this.detail.set(null);this.notice.set('');this.formError.set('');
   this.lines.set([]);this.selectedSupplier.set(null);
   this.supplierPage.set(null);this.productPage.set(null);
   this.supplierSearch='';this.productSearch='';
@@ -99,7 +101,7 @@ export class PurchaseOrderDirectory {
   });
  }
  chooseSupplier(supplier:Supplier){
-  if(!this.canCreate()||this.saving()||this.productLoading()||!supplier.active||this.selectedSupplier()?.id===supplier.id)return;
+  if(this.editingId()!==null||!this.canCreate()||this.saving()||this.productLoading()||!supplier.active||this.selectedSupplier()?.id===supplier.id)return;
   this.selectedSupplier.set(supplier);this.lines.set([]);this.productPage.set(null);this.productSearch='';this.loadProducts(0);
  }
  chooseSupplierId(value:string){const supplier=this.supplierPage()?.content.find(s=>s.id===Number(value));if(supplier)this.chooseSupplier(supplier);}
@@ -116,13 +118,31 @@ export class PurchaseOrderDirectory {
   if(!this.canCreate()||!this.formOpen()||!this.valid()||!supplier||this.saving()||this.loading())return;
   this.saving.set(true);this.formError.set('');
   const request={supplierId:supplier.id,lines:this.lines().map(line=>({sku:line.product.sku,orderedQuantity:line.quantity}))};
-  this.api.create(request).pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.saving.set(false))).subscribe({
-   next:order=>{this.formOpen.set(false);this.notice.set('Purchase order #'+order.id+' created.');this.detail.set(order);this.status.set(undefined);this.load(0);},
-   error:err=>{const problem=toApiProblem(err);this.formError.set(problem.status===400||problem.status===409||problem.status===422?problem.detail:'Unable to confirm order creation. Check the order directory before retrying to avoid a duplicate.');}
+  const id=this.editingId();
+  (id===null?this.api.create(request):this.api.update(id,request)).pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.saving.set(false))).subscribe({
+   next:order=>{this.formOpen.set(false);this.notice.set('Purchase order #'+order.id+(id===null?' created.':' updated.'));this.detail.set(order);this.status.set(undefined);this.load(0);},
+   error:err=>{const problem=toApiProblem(err);this.formError.set(problem.status===400||problem.status===409||problem.status===422?problem.detail:'Unable to confirm the change. Refresh the order directory before retrying.');}
+  });
+ }
+ editDraft(order:PurchaseOrder){
+  if(!this.canCreate()||order.status!=='DRAFT'||this.saving()||this.formOpen()||this.detailLoading())return;
+  this.editingId.set(order.id);this.confirmingCancel.set(false);this.detail.set(null);
+  this.notice.set('');this.formError.set('');this.productPage.set(null);this.productSearch='';
+  this.selectedSupplier.set({id:order.supplierId,name:order.supplierName});
+  this.lines.set(order.lines.map(line=>({product:{sku:line.sku,name:line.productName,unitPrice:line.unitPrice},quantity:line.orderedQuantity})));
+  this.formOpen.set(true);this.loadProducts(0);
+ }
+ cancelOrder(order:PurchaseOrder){
+  if(!this.canCreate()||order.status!=='DRAFT'||!this.confirmingCancel()||this.saving()||this.loading()||this.detailLoading())return;
+  this.saving.set(true);this.error.set('');
+  this.api.cancel(order.id).pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.saving.set(false))).subscribe({
+   next:updated=>{this.confirmingCancel.set(false);this.detail.set(updated);this.notice.set('Purchase order #'+updated.id+' cancelled.');this.status.set(undefined);this.load(0);},
+   error:err=>{this.confirmingCancel.set(false);this.error.set(toApiProblem(err).detail||'Unable to confirm cancellation. Refresh before retrying.');}
   });
  }
  view(id:number){
-  if(this.detailLoading()||this.formOpen())return;
+  if(this.saving()||this.detailLoading()||this.formOpen())return;
+  this.confirmingCancel.set(false);
   this.detailLoading.set(true);this.error.set('');
   this.api.get(id).pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.detailLoading.set(false))).subscribe({
    next:order=>this.detail.set(order),error:()=>this.error.set('Unable to load order details. Please retry.')
