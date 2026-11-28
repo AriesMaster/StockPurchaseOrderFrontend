@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, timeout } from 'rxjs';
@@ -26,10 +27,14 @@ export class PurchaseOrderDirectory {
  private readonly suppliers=inject(SupplierService);
  private readonly products=inject(SupplierCatalogueService);
  private readonly destroy=inject(DestroyRef);
- readonly canCreate=computed(()=>['ADMIN','PURCHASING_OFFICER'].some(role=>role===this.auth.role()));
+ readonly approvalQueue=inject(ActivatedRoute).snapshot.data['approvalQueue']===true;
+ readonly canDecide=computed(()=>['ADMIN','APPROVER'].some(role=>role===this.auth.role()));
+ readonly confirmingAction=signal<'submit'|'approve'|'reject'|null>(null);
+ readonly rejectionReason=signal('');
+ readonly canCreate=computed(()=>!this.approvalQueue&&['ADMIN','PURCHASING_OFFICER'].some(role=>role===this.auth.role()));
  readonly page=signal<PurchaseOrderPage|null>(null);
- readonly status=signal<PurchaseOrderStatus|undefined>(undefined);
- readonly statuses: PurchaseOrderStatus[]=['DRAFT','APPROVED','PARTIALLY_RECEIVED','RECEIVED','CANCELLED'];
+ readonly status=signal<PurchaseOrderStatus|undefined>(this.approvalQueue?'PENDING_APPROVAL':undefined);
+ readonly statuses: PurchaseOrderStatus[]=this.approvalQueue?['PENDING_APPROVAL','APPROVED','REJECTED']:['DRAFT','PENDING_APPROVAL','APPROVED','REJECTED','PARTIALLY_RECEIVED','RECEIVED','CANCELLED'];
  readonly pageSize=signal(10);
  readonly loading=signal(false);
  readonly saving=signal(false);
@@ -54,6 +59,26 @@ export class PurchaseOrderDirectory {
  private supplierSearch='';
  private productSearch='';
  constructor(){this.load(0);}
+ canDecideOrder(order:PurchaseOrder){return this.canDecide()&&order.status==='PENDING_APPROVAL'&&order.submittedBy!==this.auth.user()?.id;}
+ resetDecision(){this.confirmingAction.set(null);this.rejectionReason.set('');}
+ beginAction(order:PurchaseOrder,action:'submit'|'approve'|'reject'){
+  if(this.saving()||this.detailLoading()||this.formOpen()||this.detail()?.id!==order.id)return;
+  if(action==='submit'?(!this.canCreate()||order.status!=='DRAFT'):!this.canDecideOrder(order))return;
+  this.confirmingCancel.set(false);this.resetDecision();this.confirmingAction.set(action);
+ }
+ confirmAction(order:PurchaseOrder){
+  const action=this.confirmingAction();
+  const reason=this.rejectionReason().trim();
+  if(!action||this.saving()||this.loading()||this.detailLoading()||this.detail()?.id!==order.id)return;
+  if(action==='submit'?(!this.canCreate()||order.status!=='DRAFT'):!this.canDecideOrder(order))return;
+  if(action==='reject'&&(!reason||reason.length>1000))return;
+  this.saving.set(true);this.error.set('');this.notice.set('');
+  const request=action==='submit'?this.api.submit(order.id):action==='approve'?this.api.approve(order.id):this.api.reject(order.id,reason);
+  request.pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.saving.set(false))).subscribe({
+   next:updated=>{this.resetDecision();this.detail.set(updated);this.notice.set('Purchase order #'+updated.id+' '+(action==='submit'?'submitted for approval':action==='approve'?'approved':'rejected')+'.');this.load(0);},
+   error:err=>{this.error.set(toApiProblem(err).detail||'Unable to confirm the action. Refresh before retrying.');}
+  });
+ }
  statusLabel(status:PurchaseOrderStatus){return status.toLowerCase().replaceAll('_',' ');}
  validQuantity(value:number){return Number.isInteger(value)&&value>0&&value<=2147483647;}
  load(number:number){
@@ -73,7 +98,7 @@ export class PurchaseOrderDirectory {
  }
  openForm(){
   if(!this.canCreate()||this.saving()||this.formOpen())return;
-  this.editingId.set(null);this.confirmingCancel.set(false);this.detail.set(null);this.notice.set('');this.formError.set('');
+  this.editingId.set(null);this.confirmingCancel.set(false);this.resetDecision();this.detail.set(null);this.notice.set('');this.formError.set('');
   this.lines.set([]);this.selectedSupplier.set(null);
   this.supplierPage.set(null);this.productPage.set(null);
   this.supplierSearch='';this.productSearch='';
@@ -126,7 +151,7 @@ export class PurchaseOrderDirectory {
  }
  editDraft(order:PurchaseOrder){
   if(!this.canCreate()||order.status!=='DRAFT'||this.saving()||this.formOpen()||this.detailLoading())return;
-  this.editingId.set(order.id);this.confirmingCancel.set(false);this.detail.set(null);
+  this.editingId.set(order.id);this.confirmingCancel.set(false);this.resetDecision();this.detail.set(null);
   this.notice.set('');this.formError.set('');this.productPage.set(null);this.productSearch='';
   this.selectedSupplier.set({id:order.supplierId,name:order.supplierName});
   this.lines.set(order.lines.map(line=>({product:{sku:line.sku,name:line.productName,unitPrice:line.unitPrice},quantity:line.orderedQuantity})));
@@ -142,7 +167,7 @@ export class PurchaseOrderDirectory {
  }
  view(id:number){
   if(this.saving()||this.detailLoading()||this.formOpen())return;
-  this.confirmingCancel.set(false);
+  this.confirmingCancel.set(false);this.resetDecision();
   this.detailLoading.set(true);this.error.set('');
   this.api.get(id).pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.detailLoading.set(false))).subscribe({
    next:order=>this.detail.set(order),error:()=>this.error.set('Unable to load order details. Please retry.')

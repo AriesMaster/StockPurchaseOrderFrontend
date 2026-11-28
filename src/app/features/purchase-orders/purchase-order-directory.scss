@@ -31,3 +31,5 @@ th{background:#f6f6f6;font-weight:600}tbody tr:last-child td{border-bottom:0}
 @media(max-width:850px){.pickers{grid-template-columns:1fr}}
 
 .compact-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.compact-pickers select{width:100%;min-width:0}.compact-pickers .toolbar select{flex:1;width:auto}.compact-pickers .selection{margin:8px 0 4px}@media(max-width:850px){.compact-pickers{grid-template-columns:1fr}}
+
+.status[data-status=PENDING_APPROVAL]{background:#fff2d8;color:#795300}.status[data-status=REJECTED]{background:#fbeaea;color:#8c2929}.approval-confirmation{margin:12px 0;padding:12px;border:1px solid #ddd;border-radius:8px}.approval-confirmation textarea{display:block;width:100%;max-width:600px;box-sizing:border-box;font:inherit;border:1px solid #bbb;border-radius:8px;padding:8px;margin:8px 0}.rejection-reason{overflow-wrap:anywhere;white-space:pre-wrap}

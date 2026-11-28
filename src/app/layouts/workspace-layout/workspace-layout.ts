@@ -43,7 +43,6 @@ export class WorkspaceLayout {
   readonly modules = computed(() => {
     const role = this.auth.role();
     return [
-      ...(role === 'ADMIN' || role === 'APPROVER' ? ['Approvals'] : []),
       ...(role === 'ADMIN' || role === 'WAREHOUSE_OFFICER' ? ['Deliveries'] : []),
       'Inventory'
     ];

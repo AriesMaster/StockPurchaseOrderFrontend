@@ -19,6 +19,12 @@ export class PurchaseOrderService {
   cancel(id:number) {
     return this.http.get<void>('/api/auth/csrf').pipe(switchMap(()=>this.http.patch<PurchaseOrder>(this.url+'/'+id+'/cancel',null)));
   }
+  submit(id:number) { return this.action(id,'submit',null); }
+  approve(id:number) { return this.action(id,'approve',null); }
+  reject(id:number, reason:string) { return this.action(id,'reject',{reason}); }
+  private action(id:number, action:string, body:object|null) {
+    return this.http.get<void>('/api/auth/csrf').pipe(switchMap(()=>this.http.patch<PurchaseOrder>(this.url+'/'+id+'/'+action,body)));
+  }
   create(request: CreatePurchaseOrderRequest) {
     return this.http.get<void>('/api/auth/csrf').pipe(switchMap(() => this.http.post<PurchaseOrder>(this.url, request)));
   }
