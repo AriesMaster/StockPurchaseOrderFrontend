@@ -34,6 +34,13 @@ export class WorkspaceLayout {
       error: () => this.logoutError.set('Sign out failed. Please try again.')
     });
   }
+  readonly year = new Date().getFullYear();
+  readonly roleDescription = computed(() => ({
+    ADMIN: 'Manage accounts, catalogues and procurement.',
+    PURCHASING_OFFICER: 'Prepare and submit purchase orders.',
+    APPROVER: 'Review submitted purchase orders.',
+    WAREHOUSE_OFFICER: 'Receive deliveries and check stock.'
+  }[this.auth.role() ?? 'ADMIN']));
   readonly open = signal(false);
   readonly helpOpen = signal(false);
   readonly roleLabel = computed(() => ({
@@ -41,5 +48,11 @@ export class WorkspaceLayout {
     APPROVER: 'Approver', WAREHOUSE_OFFICER: 'Warehouse Officer'
   }[this.auth.role() ?? 'ADMIN']));
   toggleMenu(): void { this.open.update(value => !value); }
-  toggleHelp(): void { this.helpOpen.update(value => !value); }
+  toggleHelp(): void {
+    this.helpOpen.update(value => !value);
+    if (this.helpOpen()) {
+      // Keep help reachable even when the footer triggered it.
+      requestAnimationFrame(() => document.getElementById('workspace-help')?.scrollIntoView({block:'start'}));
+    }
+  }
 }

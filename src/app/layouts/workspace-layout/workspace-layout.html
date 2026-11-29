@@ -3,12 +3,12 @@
   <header>
     <div class="header-start">
       <button class="menu-button" type="button" (click)="toggleMenu()" [attr.aria-expanded]="open()" aria-controls="workspace-nav">Menu</button>
-      <a routerLink="/dashboard" class="brand">StockFlow.</a>
+      <a routerLink="/dashboard" class="brand" aria-label="StockFlow workspace overview"><span class="brand-mark" aria-hidden="true">SF</span><span>StockFlow.<small>Employee workspace</small></span></a>
     </div>
     <div class="header-end">
-      <button type="button" class="help-button" (click)="toggleHelp()" [attr.aria-expanded]="helpOpen()" aria-controls="workspace-help" matTooltip="Learn how to use your workspace">? <span>Help</span></button>
-      <button class="help-button" type="button" (click)="logout()" [disabled]="signingOut()">{{ signingOut() ? 'Signing out…' : 'Sign out' }}</button>
-      <div class="identity"><strong>{{ roleLabel() }}</strong><small>{{ auth.user()?.email }}</small></div>
+      <button type="button" class="help-button" (click)="toggleHelp()" [attr.aria-expanded]="helpOpen()" aria-controls="workspace-help" matTooltip="Learn how to use your workspace"><span aria-hidden="true" class="help-icon">?</span> Help</button>
+      <div class="identity"><span class="account-mark" aria-hidden="true">{{ roleLabel().charAt(0) }}</span><span><strong>{{ roleLabel() }}</strong><small>{{ auth.user()?.email }}</small></span></div>
+      <button class="signout-button" type="button" (click)="logout()" [disabled]="signingOut()">{{ signingOut() ? 'Signing out…' : 'Sign out' }}</button>
     </div>
   </header>
   <aside id="workspace-nav" [class.open]="open()">
@@ -27,9 +27,7 @@
       <a routerLink="/dashboard/inventory" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Inventory</a>
       <a routerLink="/dashboard/reporting" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Reporting</a>
     </nav>
-    <div class="sidebar-bottom">
-      <button type="button" (click)="toggleHelp()" [attr.aria-expanded]="helpOpen()" aria-controls="workspace-help">Help &amp; support</button>
-    </div>
+    <div class="sidebar-bottom"><p class="label">Your access</p><p class="role-summary">{{ roleDescription() }}</p></div>
   </aside>
   <main id="workspace-content" tabindex="-1">
     @if (logoutError()) { <p role="alert">{{ logoutError() }}</p> }
@@ -48,5 +46,5 @@
     </section>
     <router-outlet />
   </main>
-  <footer><span>© 2026 StockFlow</span><span>Development preview</span><button type="button" (click)="toggleHelp()" [attr.aria-expanded]="helpOpen()" aria-controls="workspace-help">Help &amp; support</button></footer>
+  <footer><div class="footer-brand"><strong>StockFlow.</strong><small>Purchasing &amp; inventory management</small></div><span class="footer-note">© {{ year }} StockFlow · Portfolio project</span><div class="footer-links"><a routerLink="/dashboard">Overview</a><button type="button" (click)="toggleHelp()" [attr.aria-expanded]="helpOpen()" aria-controls="workspace-help">Help &amp; support</button></div></footer>
 </div>
