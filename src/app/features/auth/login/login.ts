@@ -3,7 +3,7 @@ import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angula
 import { RouterLink, Router } from '@angular/router';
 
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { switchMap, finalize, timeout } from 'rxjs';
+import { switchMap, finalize, timeout, retry, timer, throwError, TimeoutError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthStore } from '../../../core/auth/services/auth.store';
 import { AuthResponse } from '../../../core/auth/models/auth.models';
@@ -31,13 +31,37 @@ export class Login {
   });
 
   readonly demoEnabled=signal(false);
+  readonly demoState=signal<'loading'|'ready'|'disabled'|'error'>('loading');
   readonly demoAccounts=DEMO_ACCOUNTS;
   readonly demoPassword=DEMO_PASSWORD;
 
   constructor(){
-    this.http.get<{enabled:boolean}>('/api/demo/status').pipe(timeout(60000),takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: result=>this.demoEnabled.set(result.enabled===true),
-      error:()=>this.demoEnabled.set(false)
+    this.loadDemoStatus();
+  }
+
+  retryDemo(): void {
+    if (this.demoState() === 'error') this.loadDemoStatus();
+  }
+
+  private loadDemoStatus(): void {
+    this.demoState.set('loading');
+    this.http.get<{enabled:boolean}>('/api/demo/status').pipe(
+      timeout(15000),
+      retry({count: 5, delay: error => {
+        const transient = error instanceof TimeoutError ||
+          (error instanceof HttpErrorResponse && (error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500));
+        return transient ? timer(5000) : throwError(() => error);
+      }}),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: result => {
+        this.demoEnabled.set(result.enabled === true);
+        this.demoState.set(result.enabled === true ? 'ready' : 'disabled');
+      },
+      error: () => {
+        this.demoEnabled.set(false);
+        this.demoState.set('error');
+      }
     });
   }
 

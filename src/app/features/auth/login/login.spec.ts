@@ -7,6 +7,35 @@ import { Login } from './login';
 import { AuthStore } from '../../../core/auth/services/auth.store';
 
 describe('Login navigation recovery',()=>{
+ it('shows loading, retries temporary failures and reveals accounts after recovery',async()=>{
+  vi.useFakeTimers();
+  try {
+   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting()]});
+   const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
+   fixture.detectChanges();
+   expect(fixture.nativeElement.textContent).toContain('Starting the StockFlow demo server');
+   expect(fixture.nativeElement.querySelectorAll('.demo-account')).toHaveLength(0);
+   http.expectOne('/api/demo/status').flush(null,{status:503,statusText:'Unavailable'});
+   await vi.advanceTimersByTimeAsync(5000);
+   http.expectOne('/api/demo/status').flush({enabled:true});
+   fixture.detectChanges();
+   expect(fixture.nativeElement.querySelectorAll('.demo-account')).toHaveLength(4);
+   http.verify();
+   fixture.destroy();
+  } finally { vi.useRealTimers(); }
+ });
+ it('allows manual retry after a non-transient failure and respects disabled status',()=>{
+  TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting()]});
+  const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
+  http.expectOne('/api/demo/status').flush(null,{status:403,statusText:'Forbidden'});
+  fixture.detectChanges();
+  expect(fixture.nativeElement.textContent).toContain('Retry connection');
+  fixture.componentInstance.retryDemo();
+  http.expectOne('/api/demo/status').flush({enabled:false});
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.demo-accounts')).toBeNull();
+  http.verify();
+ });
  it('keeps the authenticated session and retries navigation without another login',async()=>{
   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting()]});
   const fixture=TestBed.createComponent(Login),component=fixture.componentInstance;
