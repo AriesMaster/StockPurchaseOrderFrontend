@@ -1,10 +1,11 @@
-import { Component, signal, inject, DestroyRef } from '@angular/core';
+import { Component, signal, computed, inject, DestroyRef } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { switchMap, finalize, timeout, retry, timer, throwError, TimeoutError } from 'rxjs';
+import { switchMap, finalize, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DemoAvailabilityService } from '../../../core/auth/services/demo-availability.service';
 import { AuthStore } from '../../../core/auth/services/auth.store';
 import { AuthResponse } from '../../../core/auth/models/auth.models';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../../core/auth/models/demo-accounts';
@@ -30,39 +31,19 @@ export class Login {
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
-  readonly demoEnabled=signal(false);
-  readonly demoState=signal<'loading'|'ready'|'disabled'|'error'>('loading');
+  private readonly demo = inject(DemoAvailabilityService);
+  readonly demoEnabled=computed(()=>this.demo.state()==='ready');
+  readonly demoState=computed(()=>this.demo.state()==='idle'?'loading':this.demo.state());
+  readonly demoElapsedSeconds=this.demo.elapsedSeconds;
   readonly demoAccounts=DEMO_ACCOUNTS;
   readonly demoPassword=DEMO_PASSWORD;
 
   constructor(){
-    this.loadDemoStatus();
+    if(this.demo.state()==='idle') this.demo.start();
   }
 
   retryDemo(): void {
-    if (this.demoState() === 'error') this.loadDemoStatus();
-  }
-
-  private loadDemoStatus(): void {
-    this.demoState.set('loading');
-    this.http.get<{enabled:boolean}>('/api/demo/status').pipe(
-      timeout(15000),
-      retry({count: 5, delay: error => {
-        const transient = error instanceof TimeoutError ||
-          (error instanceof HttpErrorResponse && (error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500));
-        return transient ? timer(5000) : throwError(() => error);
-      }}),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: result => {
-        this.demoEnabled.set(result.enabled === true);
-        this.demoState.set(result.enabled === true ? 'ready' : 'disabled');
-      },
-      error: () => {
-        this.demoEnabled.set(false);
-        this.demoState.set('error');
-      }
-    });
+    if(this.demo.state()==='error') this.demo.start();
   }
 
   fillDemo(email:string):void {
