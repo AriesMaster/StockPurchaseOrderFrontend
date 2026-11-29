@@ -1,72 +1,82 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, timeout } from 'rxjs';
 import { AuthStore } from '../../core/auth/services/auth.store';
 import { InfoTooltip } from '../../shared/components/info-tooltip/info-tooltip';
-
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { Breadcrumbs } from '../../shared/components/breadcrumbs/breadcrumbs';
-import { EmptyState } from '../../shared/components/empty-state/empty-state';
+import { toApiProblem } from '../../core/api-problem';
+import { DashboardData, ReportingService } from './reporting.service';
 
-const metrics = {
-  orders: { label: 'Purchase orders', description: 'Orders placed with suppliers to purchase products.' },
-  approvals: { label: 'Pending approvals', description: 'Orders that need review before goods can be received.' },
-  deliveries: { label: 'Outstanding deliveries', description: 'Approved orders with goods still due from suppliers.' },
-  inventory: { label: 'Inventory items', description: 'Products tracked in your stock records.' },
-  employees: { label: 'Employees', description: 'Employee accounts with access to StockFlow.' },
-  drafts: { label: 'Draft orders', description: 'Orders prepared but not yet approved.' }
+type MetricKey=Exclude<keyof DashboardData,'statuses'|'activity'>;
+interface Metric{key:MetricKey;label:string;description:string;money?:boolean;}
+const metric=(key:MetricKey,label:string,description:string,money=false):Metric=>({key,label,description,money});
+const metrics={
+ employees:metric('employees','Employees','All employee accounts, including disabled accounts.'),
+ orders:metric('orders','Purchase orders','All purchase orders across every status.'),
+ approvals:metric('approvals','Pending approvals','Submitted orders waiting for a decision.'),
+ inventory:metric('inventory','Inventory items','Active catalogue products, including zero stock.'),
+ deliveries:metric('deliveries','Outstanding deliveries','Approved and partially received orders.'),
+ drafts:metric('drafts','Draft orders','Orders not yet submitted.'),
+ approved:metric('approved','Approved orders','Approved orders not yet received in part or full.'),
+ rejected:metric('rejected','Rejected orders','Orders declined by an authorized reviewer.'),
+ partial:metric('partial','Partially received','Orders with some goods still outstanding.'),
+ completed:metric('completed','Completed orders','Orders with all quantities received.'),
+ units:metric('unitsOnHand','Units on hand','Total current inventory units across products.'),
+ empty:metric('outOfStock','Out of stock','Active products with zero units on hand.'),
+ receipts:metric('receipts','Recorded receipts','Number of delivery receipts recorded.'),
+ value:metric('committedValue','Committed order value','Approved, partially received and completed order value. Not cash paid.',true)
 };
-
 @Component({
-  selector: 'app-dashboard',
-  imports: [InfoTooltip, PageHeader, Breadcrumbs, EmptyState],
-  template: `
-    <app-breadcrumbs [items]="[{label: 'Workspace'}, {label: 'Overview'}]" />
-    <app-page-header [title]="heading()" [description]="introduction()" />
-    <div class="metrics">
-      @for (metric of visibleMetrics(); track metric.label) {
-        <article class="surface-card">
-          <div class="metric-heading"><h2>{{ metric.label }}</h2><app-info-tooltip [label]="metric.label" [description]="metric.description" /></div>
-          <strong aria-label="Data unavailable">—</strong><p>Data not available yet</p>
-        </article>
-      }
-    </div>
-    <app-empty-state title="Live activity is not available yet" description="Business modules are currently being developed. Live records will appear when the APIs are connected." />
-  `,
-  styles: [`
-    .eyebrow { font-size:.75rem; letter-spacing:.1em; }
-    h1 { font-size:clamp(1.6rem,4vw,2.4rem); }
-    .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px; margin-block:24px; }
-    .metric-heading { display:flex; align-items:flex-start; gap:8px; flex-wrap:wrap; }
-    h2 { font-size:1rem; } strong { font-size:2rem; } article p { font-size:.8rem; color:var(--secondary-text); }
-  `],
+ selector:'app-dashboard',
+ imports:[InfoTooltip,PageHeader,Breadcrumbs,CurrencyPipe,DatePipe,DecimalPipe,RouterLink],
+ templateUrl:'./dashboard.html',
+ styleUrl:'./reporting.scss'
 })
 export class Dashboard {
-  readonly auth = inject(AuthStore);
-  readonly heading = computed(() => {
-    switch (this.auth.role()) {
-      case 'ADMIN': return 'Administration overview';
-      case 'PURCHASING_OFFICER': return 'Purchasing overview';
-      case 'APPROVER': return 'Approvals overview';
-      case 'WAREHOUSE_OFFICER': return 'Warehouse overview';
-      default: return 'Workspace overview';
-    }
+ readonly auth=inject(AuthStore);
+ private readonly api=inject(ReportingService);
+ private readonly destroy=inject(DestroyRef);
+ readonly data=signal<DashboardData|null>(null);
+ readonly loading=signal(false);
+ readonly error=signal('');
+ readonly heading=computed(()=>{
+  switch(this.auth.role()){
+   case 'ADMIN':return 'Administration overview';
+   case 'PURCHASING_OFFICER':return 'Purchasing overview';
+   case 'APPROVER':return 'Approvals overview';
+   case 'WAREHOUSE_OFFICER':return 'Warehouse overview';
+   default:return 'Workspace overview';
+  }
+ });
+ readonly introduction=computed(()=>{
+  switch(this.auth.role()){
+   case 'ADMIN':return 'Welcome back. Oversee procurement and inventory.';
+   case 'PURCHASING_OFFICER':return 'Welcome back. Track purchase orders and supplier commitments.';
+   case 'APPROVER':return 'Welcome back. Review pending orders and decisions.';
+   case 'WAREHOUSE_OFFICER':return 'Welcome back. Track incoming deliveries and stock levels.';
+   default:return 'Welcome back. Explore your workspace.';
+  }
+ });
+ readonly visibleMetrics=computed(()=>{
+  switch(this.auth.role()){
+   case 'ADMIN':return [metrics.employees,metrics.orders,metrics.approvals,metrics.inventory,metrics.deliveries,metrics.value,metrics.units,metrics.empty];
+   case 'PURCHASING_OFFICER':return [metrics.drafts,metrics.orders,metrics.deliveries,metrics.approvals,metrics.value];
+   case 'APPROVER':return [metrics.approvals,metrics.orders,metrics.approved,metrics.rejected];
+   case 'WAREHOUSE_OFFICER':return [metrics.deliveries,metrics.inventory,metrics.partial,metrics.completed,metrics.receipts,metrics.units,metrics.empty];
+   default:return [];
+  }
+ });
+ constructor(){this.load();}
+ load(){
+  if(this.loading())return;
+  this.loading.set(true);this.error.set('');
+  this.api.dashboard().pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.loading.set(false))).subscribe({
+   next:data=>this.data.set(data),error:err=>{this.data.set(null);this.error.set(toApiProblem(err).detail);}
   });
-  readonly introduction = computed(() => 'Welcome back. ' + this.guidance());
-  readonly guidance = computed(() => {
-    switch (this.auth.role()) {
-      case 'ADMIN': return 'Manage employee access and oversee procurement.';
-      case 'PURCHASING_OFFICER': return 'Prepare purchase orders and track supplier deliveries.';
-      case 'APPROVER': return 'Review purchase orders before goods are received.';
-      case 'WAREHOUSE_OFFICER': return 'Track incoming deliveries and stock levels.';
-      default: return 'Explore your workspace.';
-    }
-  });
-  readonly visibleMetrics = computed(() => {
-    switch (this.auth.role()) {
-      case 'ADMIN': return [metrics.employees, metrics.orders, metrics.approvals, metrics.inventory];
-      case 'PURCHASING_OFFICER': return [metrics.drafts, metrics.orders, metrics.deliveries];
-      case 'APPROVER': return [metrics.approvals, metrics.orders];
-      case 'WAREHOUSE_OFFICER': return [metrics.deliveries, metrics.inventory];
-      default: return [];
-    }
-  });
+ }
+ label(value:string){return value.toLowerCase().replaceAll('_',' ');}
+ activityLabel(type:string){return ({SUBMITTED:'Order submitted',APPROVED:'Order approved',REJECTED:'Order rejected',RECEIVED:'Delivery recorded'} as Record<string,string>)[type]??this.label(type);}
 }

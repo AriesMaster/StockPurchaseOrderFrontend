@@ -40,7 +40,6 @@ export class WorkspaceLayout {
     ADMIN: 'Administrator', PURCHASING_OFFICER: 'Purchasing Officer',
     APPROVER: 'Approver', WAREHOUSE_OFFICER: 'Warehouse Officer'
   }[this.auth.role() ?? 'ADMIN']));
-  readonly modules = computed(() => ['Reporting']);
   toggleMenu(): void { this.open.update(value => !value); }
   toggleHelp(): void { this.helpOpen.update(value => !value); }
 }

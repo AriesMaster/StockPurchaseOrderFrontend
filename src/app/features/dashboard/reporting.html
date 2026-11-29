@@ -1,0 +1,52 @@
+<app-breadcrumbs [items]="[{label:'Workspace'},{label:'Reporting'}]" />
+<app-page-header title="Reporting" description="Analyse purchase orders, supplier commitments, deliveries and current stock." />
+<section class="surface-card report-section">
+ <h2>Reporting period</h2>
+ <form class="report-toolbar" (submit)="$event.preventDefault();load()">
+  <label>From <input type="date" #start [value]="from()" [disabled]="loading()" (change)="from.set(start.value)" required min="2000-01-01" max="2100-12-31" /></label>
+  <label>To <input type="date" #end [value]="to()" [disabled]="loading()" (change)="to.set(end.value)" required min="2000-01-01" max="2100-12-31" /></label>
+  <button type="submit" class="primary" [disabled]="loading()">Apply dates</button>
+ </form>
+ <p class="muted">Dates are inclusive, South African time. Order reports use orders created in this period and their current status and cumulative receipts. Receipt count uses actual receipt dates.</p>
+ @if(error()){<p role="alert" class="feedback error">{{error()}}</p>}
+ @if(loading()){<p role="status">Loading report…</p>}
+</section>
+@if(data();as result){
+ <p class="muted">Showing {{result.from}} to {{result.to}}</p>
+ <div class="metrics">
+  <article class="surface-card metric"><h2>Purchase orders</h2><strong>{{result.orders | number}}</strong></article>
+  <article class="surface-card metric"><h2>Committed order value</h2><strong>{{result.committedValue | currency:'ZAR':'R':'1.2-2'}}</strong></article>
+  <article class="surface-card metric"><h2>Received order value</h2><strong>{{result.receivedValue | currency:'ZAR':'R':'1.2-2'}}</strong></article>
+  <article class="surface-card metric"><h2>Outstanding order value</h2><strong>{{result.outstandingValue | currency:'ZAR':'R':'1.2-2'}}</strong></article>
+  <article class="surface-card metric"><h2>Outstanding deliveries</h2><strong>{{result.deliveries | number}}</strong></article>
+  <article class="surface-card metric"><h2>Outstanding units</h2><strong>{{result.outstandingUnits | number}}</strong></article>
+  <article class="surface-card metric"><h2>Receipts in period</h2><strong>{{result.receiptsInPeriod | number}}</strong></article>
+ </div>
+ <p class="muted">Values use saved purchase order prices. They exclude drafts, rejected and cancelled orders from commitments and do not represent invoices or payments.</p>
+ <section class="surface-card report-section">
+  <div class="report-heading"><h2>Purchase orders by status</h2><button type="button" (click)="export('status')">Export status CSV</button></div>
+  @for(row of result.statuses;track row.status){<div class="status-row"><span>{{label(row.status)}}</span><div class="track"><div class="bar" [style.width.%]="result.orders?row.count/result.orders*100:0"></div></div><strong>{{row.count}}</strong></div>}@empty{<p class="muted">No orders in this period.</p>}
+ </section>
+ <section class="surface-card report-section">
+  <div class="report-heading"><h2>Procurement by supplier</h2><button type="button" (click)="export('supplier')">Export supplier CSV</button></div>
+  <div class="report-table"><table><thead><tr><th>Supplier</th><th>Orders</th><th>Committed</th><th>Received</th><th>Outstanding</th></tr></thead><tbody>
+   @for(row of result.suppliers;track row.supplierId){<tr><td>{{row.supplierName}}</td><td>{{row.orders}}</td><td>{{row.committedValue | currency:'ZAR':'R':'1.2-2'}}</td><td>{{row.receivedValue | currency:'ZAR':'R':'1.2-2'}}</td><td>{{row.outstandingValue | currency:'ZAR':'R':'1.2-2'}}</td></tr>}
+   @empty{<tr><td colspan="5" class="muted">No supplier activity in this period.</td></tr>}
+  </tbody></table></div>
+ </section>
+}
+<section class="surface-card report-section">
+ <div class="report-heading"><h2>Current inventory availability</h2><button type="button" [disabled]="inventoryLoading()" (click)="loadInventory()">Refresh stock</button></div>
+ <p class="muted">Current balances, independent of the reporting period.</p>
+ @if(inventoryError()){<p role="alert" class="feedback error">{{inventoryError()}}</p>}
+ @if(inventoryLoading()){<p role="status">Loading stock…</p>}
+ @if(inventory();as stock){
+  <div class="metrics stock-metrics">
+   <div class="metric"><h2>Active products</h2><strong>{{stock.inventory | number}}</strong></div>
+   <div class="metric"><h2>Out of stock</h2><strong>{{stock.outOfStock | number}}</strong></div>
+   <div class="metric"><h2>In stock</h2><strong>{{stock.inventory-stock.outOfStock | number}}</strong></div>
+   <div class="metric"><h2>Units on hand</h2><strong>{{stock.unitsOnHand | number}}</strong></div>
+  </div>
+ }
+ <a class="report-link" routerLink="/dashboard/inventory">View inventory and movement history</a>
+</section>
