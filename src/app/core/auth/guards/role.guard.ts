@@ -9,6 +9,6 @@ export function roleGuard(...allowed: Role[]): CanActivateFn {
     const router = inject(Router);
     if (!store.isAuthenticated()) return router.createUrlTree(['/login']);
     const role = store.role();
-    return (role !== null && allowed.includes(role)) || router.createUrlTree(['/']);
+    return (role !== null && role !== 'DEMO_VIEWER' && allowed.includes(role)) || router.createUrlTree(['/']);
   };
 }
