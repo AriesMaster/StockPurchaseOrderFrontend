@@ -84,7 +84,7 @@ Dashboard figures come from the reporting API, not placeholders. Each employee r
 
 The workspace uses consistent lighter surfaces, meaningful status colours, clear empty states, step-by-step order and supplier guidance, stock availability labels, keyboard focus styles and role-specific help. Approval filters include completed and partially received orders. Login handles a successful authentication followed by failed workspace navigation, allowing the user to retry without submitting credentials again; the original intermittent failure was not diagnosed.
 
-The public homepage describes implemented capabilities and the four roles, retains the dotted monochrome identity, and links to sign-in or the authenticated workspace. Header and footer branding are consistent across public and employee pages. Access remains invitation/account based; no public credentials are supplied.
+The public homepage describes implemented capabilities and the four roles, retains the dotted monochrome identity, and links to sign-in or the authenticated workspace. Header and footer branding are consistent across public and employee pages. Ordinary employee access remains account-based; optional public demo credentials appear only when enabled by the backend.
 
 ## Verification and next work
 
@@ -113,4 +113,4 @@ See [LICENSE](LICENSE).
 
 ## Public portfolio access
 
-When the backend enables demo access, the login page displays four public role credentials and prefill buttons. Shared demo identities cannot be changed or deactivated. Ordinary employee actions and business workflows retain their normal behavior. See the [demo setup and restore instructions](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/public-demo.md).
+When the backend enables demo access, the login page displays four public role credentials and prefill buttons. Shared demo identities cannot be reassigned or deactivated. The sign-in page and employee directory explain why these intentional safeguards exist and direct visitors to create sample employees to test role/status changes. Ordinary employee actions and business workflows retain their normal behavior. See the [demo setup and restore instructions](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/public-demo.md).

@@ -38,7 +38,12 @@
             <button type="button" [disabled]="pending()" (click)="fillDemo(account.email)">Use account</button>
           </div>
         }
-        <p class="note">Shared sample data may change as other visitors explore. Use fictional details only. The four demo accounts are protected.</p>
+        <aside class="demo-explanation" aria-label="About the public demo">
+          <strong>About this portfolio demo</strong>
+          <p>This is an interactive application, not a read-only preview. Try each role and complete the purchasing workflow using fictional details.</p>
+          <p>Shared demo accounts cannot be deactivated or reassigned, so every visitor can sign in. To test employee role and status changes, sign in as Administrator and create a sample employee.</p>
+          <p>Sample records are shared with other visitors. The owner can restore the published login details if needed without deleting business records.</p>
+        </aside>
       </section>
     }
   </div>

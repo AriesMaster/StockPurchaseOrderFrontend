@@ -1,4 +1,5 @@
 import { isDemoAccount } from '../../core/auth/models/demo-accounts';
+import { AuthStore } from '../../core/auth/services/auth.store';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -18,6 +19,9 @@ import { Employee, EmployeePage, EmployeeRole } from './models/employee.models';
   template: `
     <app-breadcrumbs [items]="[{label: 'Workspace'}, {label: 'Employees'}]" />
     <app-page-header title="Employees" description="View employee accounts and their access to StockFlow." />
+    @if (hasDemoAccounts()) {
+      <aside class="demo-explanation" aria-label="Demo account protection"><strong>Why are demo accounts protected?</strong><p>The four shared demo accounts keep their assigned roles and active status so other visitors can always sign in. Use Add employee with fictional details to test role changes, deactivation and reactivation on a new account.</p></aside>
+    }
     <section class="surface-card directory" aria-label="Create employee">
       <div class="toolbar"><h2>Employee accounts</h2><button class="primary" type="button" [disabled]="saving()" [attr.aria-expanded]="creating()" (click)="toggleCreate()">{{ creating() ? 'Cancel' : 'Add employee' }}</button></div>
       @if (notice()) { <p role="status">{{ notice() }}</p> }
@@ -57,7 +61,7 @@ import { Employee, EmployeePage, EmployeeRole } from './models/employee.models';
           <div class="table-scroll" tabindex="0" aria-label="Employee records">
             <table><thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
               <tbody>@for (employee of data.content; track employee.id) {
-                <tr><td>{{ employee.email }}</td><td>{{ roleLabels[employee.role] }}</td><td><span class="status" [class.inactive]="!employee.enabled">{{ employee.enabled ? 'Active' : 'Inactive' }}</span></td><td>{{ employee.createdAt | date:'mediumDate' }}</td><td><div class="row-actions">@if (!protectedEmployee(employee)) { <button type="button" [disabled]="saving() || loading() || creating()" (click)="editRole(employee)">Edit role</button> <button type="button" [disabled]="saving() || loading() || creating()" (click)="requestStatus(employee)">{{ employee.enabled ? 'Deactivate' : 'Reactivate' }}</button> } @else { <small>Protected</small> }</div></td></tr>
+                <tr><td>{{ employee.email }}</td><td>{{ roleLabels[employee.role] }}</td><td><span class="status" [class.inactive]="!employee.enabled">{{ employee.enabled ? 'Active' : 'Inactive' }}</span></td><td>{{ employee.createdAt | date:'mediumDate' }}</td><td><div class="row-actions">@if (!protectedEmployee(employee)) { <button type="button" [disabled]="saving() || loading() || creating()" (click)="editRole(employee)">Edit role</button> <button type="button" [disabled]="saving() || loading() || creating()" (click)="requestStatus(employee)">{{ employee.enabled ? 'Deactivate' : 'Reactivate' }}</button> } @else { <small>{{ isSharedDemo(employee) ? 'Protected demo account' : 'Protected administrator' }}</small> }</div></td></tr>
               }</tbody>
             </table>
           </div>
@@ -70,6 +74,7 @@ import { Employee, EmployeePage, EmployeeRole } from './models/employee.models';
     </section>
   `,
   styles: [`
+    .demo-explanation { margin-top:16px; padding:14px 16px; border:1px solid #ddd; border-radius:8px; background:#f7f7f7; font-size:.85rem; line-height:1.5; } .demo-explanation p { margin-top:5px; }
     .row-actions { display:flex; gap:8px; flex-wrap:wrap; }
     .edit-panel { display:grid; gap:12px; padding:16px; margin-bottom:16px; border:1px solid var(--border-color); border-radius:8px; }
     .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px; margin-bottom:16px; }
@@ -94,6 +99,7 @@ import { Employee, EmployeePage, EmployeeRole } from './models/employee.models';
   `]
 })
 export class EmployeeDirectory {
+  private readonly auth = inject(AuthStore);
   private readonly employees = inject(EmployeeService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
@@ -215,6 +221,8 @@ export class EmployeeDirectory {
   readonly page = signal<EmployeePage | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
+  isSharedDemo(employee:Employee):boolean { return isDemoAccount(employee.email); }
+  hasDemoAccounts():boolean { return isDemoAccount(this.auth.user()?.email ?? '') || (this.page()?.content.some(employee=>this.isSharedDemo(employee)) ?? false); }
   protectedEmployee(employee:Employee):boolean { return employee.role==='ADMIN'||isDemoAccount(employee.email); }
   readonly roleLabels = { ADMIN: 'Administrator', PURCHASING_OFFICER: 'Purchasing Officer', APPROVER: 'Approver', WAREHOUSE_OFFICER: 'Warehouse Officer' };
   constructor() { this.load(0); }

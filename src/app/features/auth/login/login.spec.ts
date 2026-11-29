@@ -33,6 +33,8 @@ describe('Login navigation recovery',()=>{
   const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
   http.expectOne('/api/demo/status').flush({enabled:true});fixture.detectChanges();
   expect(fixture.nativeElement.querySelectorAll('.demo-account')).toHaveLength(4);
+  expect(fixture.nativeElement.textContent).toContain('cannot be deactivated or reassigned');
+  expect(fixture.nativeElement.textContent).toContain('create a sample employee');
   fixture.componentInstance.fillDemo('buyer@stockflow-demo.example');
   expect(fixture.componentInstance.form.getRawValue()).toEqual({email:'buyer@stockflow-demo.example',password:'StockFlowDemo2026!'});
   http.expectNone('/api/auth/login');http.verify();

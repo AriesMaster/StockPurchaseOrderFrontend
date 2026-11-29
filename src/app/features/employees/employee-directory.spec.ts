@@ -94,6 +94,18 @@ describe('EmployeeDirectory', () => {
     decision.complete();
     expect(service.changeRole).toHaveBeenCalledWith(2, 'APPROVER');
   });
+  it('identifies protected shared demo accounts and explains their restrictions', () => {
+    const demo: Employee = {...employee, email:'buyer@stockflow-demo.example'};
+    service.list.mockReturnValue(of({content:[demo], number:0, size:20, totalElements:1, totalPages:1}));
+    const fixture=TestBed.createComponent(EmployeeDirectory);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Why are demo accounts protected?');
+    expect(fixture.nativeElement.textContent).toContain('Protected demo account');
+    expect(fixture.nativeElement.textContent).toContain('Use Add employee');
+    expect(fixture.componentInstance.protectedEmployee(demo)).toBe(true);
+    fixture.componentInstance.requestStatus(demo);
+    expect(dialog.open).not.toHaveBeenCalled();
+  });
   it('protects the administrator from role and status actions', () => {
     component.editRole(admin);
     component.requestRoleChange(admin);
