@@ -33,6 +33,9 @@ describe('Login navigation recovery',()=>{
   const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
   http.expectOne('/api/demo/status').flush({enabled:true});fixture.detectChanges();
   expect(fixture.nativeElement.querySelectorAll('.demo-account')).toHaveLength(4);
+  expect(fixture.nativeElement.querySelector('.login-shell.has-demo > .login-card')).not.toBeNull();
+  expect(fixture.nativeElement.querySelector('.login-shell.has-demo > .demo-accounts')).not.toBeNull();
+  expect(fixture.nativeElement.querySelector('#demo-heading').textContent).toContain('Demo login details for recruiters');
   expect(fixture.nativeElement.textContent).toContain('cannot be deactivated or reassigned');
   expect(fixture.nativeElement.textContent).toContain('create a sample employee');
   fixture.componentInstance.fillDemo('buyer@stockflow-demo.example');

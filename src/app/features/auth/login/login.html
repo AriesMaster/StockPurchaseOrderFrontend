@@ -1,4 +1,4 @@
-<section class="login-shell container">
+<section class="login-shell container" [class.has-demo]="demoEnabled() && !signedIn()">
   <div class="surface-card login-card">
     <a routerLink="/" class="back">← Back to home</a>
     <p class="eyebrow">STOCKFLOW / WORKSPACE</p>
@@ -26,11 +26,13 @@
       <button class="btn btn-primary submit" type="submit" [disabled]="pending()">{{ pending() ? 'Signing in…' : 'Sign in' }}</button>
       @if (message()) { <p role="alert" class="login-error">{{ message() }}</p> }
     </form>}
-    <p class="note">{{demoEnabled()?'Use a demo account below or your assigned employee credentials.':'Access is by invitation only. Contact your administrator for an account.'}}</p>
-    @if(demoEnabled()&&!signedIn()){
-      <section class="demo-accounts" aria-labelledby="demo-heading">
-        <h2 id="demo-heading">Explore StockFlow</h2>
-        <p class="note">Public portfolio accounts. Choose a role to fill the sign-in form, or enter the details manually.</p>
+    <p class="note">{{demoEnabled()?'Use your employee credentials or choose a recruiter demo account.':'Access is by invitation only. Contact your administrator for an account.'}}</p>
+  </div>
+  @if(demoEnabled()&&!signedIn()){
+      <section class="surface-card demo-accounts" aria-labelledby="demo-heading">
+        <p class="eyebrow demo-eyebrow">PORTFOLIO DEMONSTRATION</p>
+        <h2 id="demo-heading">Demo login details for recruiters</h2>
+        <p class="note">Explore StockFlow using the accounts provided below. Select a role to fill the sign-in form, then sign in, or enter the details manually.</p>
         <p class="demo-password">Password for all roles: <code>{{demoPassword}}</code></p>
         @for(account of demoAccounts;track account.email){
           <div class="demo-account">
@@ -45,6 +47,5 @@
           <p>Sample records are shared with other visitors. The owner can restore the published login details if needed without deleting business records.</p>
         </aside>
       </section>
-    }
-  </div>
+  }
 </section>
