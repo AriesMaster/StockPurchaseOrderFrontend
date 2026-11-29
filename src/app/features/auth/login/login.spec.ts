@@ -11,6 +11,7 @@ describe('Login navigation recovery',()=>{
   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting()]});
   const fixture=TestBed.createComponent(Login),component=fixture.componentInstance;
   const router=TestBed.inject(Router),http=TestBed.inject(HttpTestingController);
+  http.expectOne('/api/demo/status').flush({enabled:false});
   const navigate=vi.spyOn(router,'navigate').mockRejectedValueOnce(new Error('Failed to load workspace')).mockResolvedValueOnce(true);
   component.form.setValue({email:'approver@example.test',password:'test-only-password'});
   component.submit();
@@ -26,5 +27,14 @@ describe('Login navigation recovery',()=>{
   expect(navigate).toHaveBeenCalledTimes(2);
   http.expectNone('/api/auth/login');
   http.verify();
+ });
+ it('shows public credentials only when the backend enables them and fills the normal sign-in form',()=>{
+  TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting()]});
+  const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
+  http.expectOne('/api/demo/status').flush({enabled:true});fixture.detectChanges();
+  expect(fixture.nativeElement.querySelectorAll('.demo-account')).toHaveLength(4);
+  fixture.componentInstance.fillDemo('buyer@stockflow-demo.example');
+  expect(fixture.componentInstance.form.getRawValue()).toEqual({email:'buyer@stockflow-demo.example',password:'StockFlowDemo2026!'});
+  http.expectNone('/api/auth/login');http.verify();
  });
 });

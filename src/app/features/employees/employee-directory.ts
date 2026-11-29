@@ -1,3 +1,4 @@
+import { isDemoAccount } from '../../core/auth/models/demo-accounts';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -56,7 +57,7 @@ import { Employee, EmployeePage, EmployeeRole } from './models/employee.models';
           <div class="table-scroll" tabindex="0" aria-label="Employee records">
             <table><thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
               <tbody>@for (employee of data.content; track employee.id) {
-                <tr><td>{{ employee.email }}</td><td>{{ roleLabels[employee.role] }}</td><td><span class="status" [class.inactive]="!employee.enabled">{{ employee.enabled ? 'Active' : 'Inactive' }}</span></td><td>{{ employee.createdAt | date:'mediumDate' }}</td><td><div class="row-actions">@if (employee.role !== 'ADMIN') { <button type="button" [disabled]="saving() || loading() || creating()" (click)="editRole(employee)">Edit role</button> <button type="button" [disabled]="saving() || loading() || creating()" (click)="requestStatus(employee)">{{ employee.enabled ? 'Deactivate' : 'Reactivate' }}</button> } @else { <small>Protected</small> }</div></td></tr>
+                <tr><td>{{ employee.email }}</td><td>{{ roleLabels[employee.role] }}</td><td><span class="status" [class.inactive]="!employee.enabled">{{ employee.enabled ? 'Active' : 'Inactive' }}</span></td><td>{{ employee.createdAt | date:'mediumDate' }}</td><td><div class="row-actions">@if (!protectedEmployee(employee)) { <button type="button" [disabled]="saving() || loading() || creating()" (click)="editRole(employee)">Edit role</button> <button type="button" [disabled]="saving() || loading() || creating()" (click)="requestStatus(employee)">{{ employee.enabled ? 'Deactivate' : 'Reactivate' }}</button> } @else { <small>Protected</small> }</div></td></tr>
               }</tbody>
             </table>
           </div>
@@ -105,7 +106,7 @@ export class EmployeeDirectory {
     });
   }
   requestStatus(employee: Employee): void {
-    if (employee.role === 'ADMIN' || this.saving() || this.loading() || this.creating()) return;
+    if (this.protectedEmployee(employee) || this.saving() || this.loading() || this.creating()) return;
     this.editing.set(null);
     this.editError.set('');
     this.notice.set('');
@@ -116,7 +117,7 @@ export class EmployeeDirectory {
     }, () => this.confirmStatus(employee));
   }
   private confirmStatus(employee: Employee): void {
-    if (!employee || employee.role === 'ADMIN' || this.saving() || this.loading()) return;
+    if (!employee || this.protectedEmployee(employee) || this.saving() || this.loading()) return;
     const enabled = !employee.enabled;
     this.saving.set(true);
     this.editError.set('');
@@ -137,7 +138,7 @@ export class EmployeeDirectory {
   readonly editError = signal('');
   readonly roleControl = this.fb.nonNullable.control<EmployeeRole>('PURCHASING_OFFICER');
   editRole(employee: Employee): void {
-    if (employee.role === 'ADMIN' || this.saving() || this.loading() || this.creating()) return;
+    if (this.protectedEmployee(employee) || this.saving() || this.loading() || this.creating()) return;
     this.editError.set('');
     this.notice.set('');
     this.roleControl.setValue(employee.role);
@@ -145,7 +146,7 @@ export class EmployeeDirectory {
   }
   requestRoleChange(employee: Employee): void {
     const role = this.roleControl.value;
-    if (employee.role === 'ADMIN' || this.saving() || this.loading() || role === employee.role) return;
+    if (this.protectedEmployee(employee) || this.saving() || this.loading() || role === employee.role) return;
     this.confirm({
       title: 'Change employee role?',
       description: employee.email + ' will become ' + this.roleLabels[role] + '. Existing sessions will be revoked.',
@@ -153,7 +154,7 @@ export class EmployeeDirectory {
     }, () => this.saveRole(employee, role));
   }
   private saveRole(employee: Employee, role: EmployeeRole): void {
-    if (employee.role === 'ADMIN' || this.saving() || this.loading() || role === employee.role) return;
+    if (this.protectedEmployee(employee) || this.saving() || this.loading() || role === employee.role) return;
     this.saving.set(true);
     this.editError.set('');
     this.employees.changeRole(employee.id, role).pipe(
@@ -214,6 +215,7 @@ export class EmployeeDirectory {
   readonly page = signal<EmployeePage | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
+  protectedEmployee(employee:Employee):boolean { return employee.role==='ADMIN'||isDemoAccount(employee.email); }
   readonly roleLabels = { ADMIN: 'Administrator', PURCHASING_OFFICER: 'Purchasing Officer', APPROVER: 'Approver', WAREHOUSE_OFFICER: 'Warehouse Officer' };
   constructor() { this.load(0); }
   load(number: number): void {

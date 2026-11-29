@@ -7,6 +7,7 @@ import { switchMap, finalize, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthStore } from '../../../core/auth/services/auth.store';
 import { AuthResponse } from '../../../core/auth/models/auth.models';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../../core/auth/models/demo-accounts';
 
 @Component({
   selector: 'app-login',
@@ -28,6 +29,23 @@ export class Login {
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
+
+  readonly demoEnabled=signal(false);
+  readonly demoAccounts=DEMO_ACCOUNTS;
+  readonly demoPassword=DEMO_PASSWORD;
+
+  constructor(){
+    this.http.get<{enabled:boolean}>('/api/demo/status').pipe(timeout(60000),takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result=>this.demoEnabled.set(result.enabled===true),
+      error:()=>this.demoEnabled.set(false)
+    });
+  }
+
+  fillDemo(email:string):void {
+    if(!this.demoEnabled()||this.pending()||this.signedIn())return;
+    this.form.setValue({email,password:this.demoPassword});
+    this.message.set('');
+  }
 
   async openWorkspace(): Promise<void> {
     if (!this.signedIn() || this.navigating()) return;

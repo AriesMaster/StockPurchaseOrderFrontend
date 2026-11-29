@@ -110,3 +110,7 @@ Netlify builds `feature/auth-ui` with `npm run build`, publishes `dist/stock-pur
 - [Physical DFD](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/physical-dfd.md)
 
 See [LICENSE](LICENSE).
+
+## Public portfolio access
+
+When the backend enables demo access, the login page displays four public role credentials and prefill buttons. Shared demo identities cannot be changed or deactivated. Ordinary employee actions and business workflows retain their normal behavior. See the [demo setup and restore instructions](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/public-demo.md).
