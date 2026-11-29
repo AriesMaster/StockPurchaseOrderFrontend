@@ -17,5 +17,10 @@ describe('Workspace shell',()=>{
   expect(root.querySelector('nav a[href="/dashboard/employees"]')).toBeNull();
   expect(root.querySelector('footer')?.textContent).toContain('Portfolio project');
   expect(root.querySelector('footer')?.textContent).not.toContain('Development preview');
+  auth.enterDemo();fixture.detectChanges();
+  expect(root.querySelector('header')?.textContent).toContain('Demo visitor');
+  expect(root.textContent).toContain('All records are fictional');
+  expect(root.querySelector('nav a[href="/dashboard/employees"]')).toBeNull();
+  expect(auth.accessToken()).toBeNull();
  });
 });

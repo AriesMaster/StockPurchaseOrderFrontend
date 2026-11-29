@@ -19,6 +19,7 @@ export class WorkspaceLayout {
   readonly logoutError = signal('');
 
   logout(): void {
+    if (this.auth.isDemo()) { this.auth.clear(); void this.router.navigateByUrl('/'); return; }
     if (this.signingOut()) return;
     this.signingOut.set(true);
     this.logoutError.set('');
@@ -39,13 +40,13 @@ export class WorkspaceLayout {
     ADMIN: 'Manage accounts, catalogues and procurement.',
     PURCHASING_OFFICER: 'Prepare and submit purchase orders.',
     APPROVER: 'Review submitted purchase orders.',
-    WAREHOUSE_OFFICER: 'Receive deliveries and check stock.'
+    WAREHOUSE_OFFICER: 'Receive deliveries and check stock.', DEMO_VIEWER: 'Read-only access to fictional procurement data.'
   }[this.auth.role() ?? 'ADMIN']));
   readonly open = signal(false);
   readonly helpOpen = signal(false);
   readonly roleLabel = computed(() => ({
     ADMIN: 'Administrator', PURCHASING_OFFICER: 'Purchasing Officer',
-    APPROVER: 'Approver', WAREHOUSE_OFFICER: 'Warehouse Officer'
+    APPROVER: 'Approver', WAREHOUSE_OFFICER: 'Warehouse Officer', DEMO_VIEWER: 'Demo visitor'
   }[this.auth.role() ?? 'ADMIN']));
   toggleMenu(): void { this.open.update(value => !value); }
   toggleHelp(): void {

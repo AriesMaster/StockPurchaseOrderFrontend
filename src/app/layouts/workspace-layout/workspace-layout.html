@@ -3,12 +3,12 @@
   <header>
     <div class="header-start">
       <button class="menu-button" type="button" (click)="toggleMenu()" [attr.aria-expanded]="open()" aria-controls="workspace-nav">Menu</button>
-      <a routerLink="/dashboard" class="brand" aria-label="StockFlow workspace overview"><span class="brand-mark" aria-hidden="true">SF</span><span>StockFlow.<small>Employee workspace</small></span></a>
+      <a routerLink="/dashboard" class="brand" aria-label="StockFlow workspace overview"><span class="brand-mark" aria-hidden="true">SF</span><span>StockFlow.<small>{{auth.isDemo()?'Recruiter demo':'Employee workspace'}}</small></span></a>
     </div>
     <div class="header-end">
       <button type="button" class="help-button" (click)="toggleHelp()" [attr.aria-expanded]="helpOpen()" aria-controls="workspace-help" matTooltip="Learn how to use your workspace"><span aria-hidden="true" class="help-icon">?</span> Help</button>
-      <div class="identity"><span class="account-mark" aria-hidden="true">{{ roleLabel().charAt(0) }}</span><span><strong>{{ roleLabel() }}</strong><small>{{ auth.user()?.email }}</small></span></div>
-      <button class="signout-button" type="button" (click)="logout()" [disabled]="signingOut()">{{ signingOut() ? 'Signing out…' : 'Sign out' }}</button>
+      <div class="identity"><span class="account-mark" aria-hidden="true">{{ roleLabel().charAt(0) }}</span><span><strong>{{ roleLabel() }}</strong><small>{{ auth.isDemo()?'Read-only guest':auth.user()?.email }}</small></span></div>
+      <button class="signout-button" type="button" (click)="logout()" [disabled]="signingOut()">{{ auth.isDemo()?'Exit demo':signingOut()?'Signing out…':'Sign out' }}</button>
     </div>
   </header>
   <aside id="workspace-nav" [class.open]="open()">
@@ -22,20 +22,22 @@
       @if (auth.role() === 'ADMIN') { <a routerLink="/dashboard/supplier-catalogues" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Supplier catalogues</a> }
       <a routerLink="/dashboard/products" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Products</a>
       <a routerLink="/dashboard/purchase-orders" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Purchase orders</a>
-      @if(auth.role()==='ADMIN'||auth.role()==='APPROVER'){<a routerLink="/dashboard/approvals" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Approvals</a>}
-      @if(auth.role()==='ADMIN'||auth.role()==='WAREHOUSE_OFFICER'){<a routerLink="/dashboard/deliveries" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Deliveries</a>}
+      @if(auth.role()==='ADMIN'||auth.role()==='APPROVER'||auth.isDemo()){<a routerLink="/dashboard/approvals" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Approvals</a>}
+      @if(auth.role()==='ADMIN'||auth.role()==='WAREHOUSE_OFFICER'||auth.isDemo()){<a routerLink="/dashboard/deliveries" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Deliveries</a>}
       <a routerLink="/dashboard/inventory" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Inventory</a>
       <a routerLink="/dashboard/reporting" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="open.set(false)">Reporting</a>
     </nav>
     <div class="sidebar-bottom"><p class="label">Your access</p><p class="role-summary">{{ roleDescription() }}</p></div>
   </aside>
   <main id="workspace-content" tabindex="-1">
+    @if(auth.isDemo()){<p class="workflow-note"><strong>Public recruiter demo.</strong> All records are fictional and served by a dedicated PostgreSQL database. Browse the real application; write operations and employee administration are disabled.</p>}
     @if (logoutError()) { <p role="alert">{{ logoutError() }}</p> }
     <section id="workspace-help" class="help-panel" [hidden]="!helpOpen()" aria-labelledby="help-title">
       <div class="help-heading"><h2 id="help-title">Using StockFlow</h2><button type="button" (click)="helpOpen.set(false)">Close</button></div>
       <p>Use Overview for a summary and quick links. Your menu only shows tools available to your role.</p>
       <div class="help-steps">
        @switch(auth.role()){
+        @case('DEMO_VIEWER'){<p><strong>Explore:</strong> Open purchase orders, approvals, deliveries, inventory and reporting. Use filters and open order details to inspect sample workflow history.</p>}
         @case('ADMIN'){<p><strong>Set up:</strong> Create employee accounts and maintain suppliers, products and supplier prices.</p><p><strong>Operate:</strong> Create orders, review other employees' submissions and record deliveries.</p>}
         @case('PURCHASING_OFFICER'){<p><strong>Prepare:</strong> Choose a supplier, add products and save a draft purchase order.</p><p><strong>Submit:</strong> Open the draft and submit it for approval by another employee.</p>}
         @case('APPROVER'){<p><strong>Review:</strong> Open Approvals, select a pending order and check quantities and prices.</p><p><strong>Decide:</strong> Approve it or reject it with a reason. You cannot decide your own submission.</p>}

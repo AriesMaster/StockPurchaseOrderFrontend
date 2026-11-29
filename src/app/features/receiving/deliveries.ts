@@ -34,6 +34,7 @@ export class Deliveries {
  readonly error=signal('');
  readonly historyError=signal('');
  readonly notice=signal('');
+ readonly isDemo=this.auth.isDemo;
  readonly canReceive=computed(()=>['ADMIN','WAREHOUSE_OFFICER'].some(r=>r===this.auth.role())&&['APPROVED','PARTIALLY_RECEIVED'].some(s=>s===this.order()?.status));
  readonly valid=computed(()=>{
   const order=this.order(),q=this.quantities();
@@ -72,7 +73,7 @@ export class Deliveries {
   this.orders.get(id).pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.detailLoading.set(false))).subscribe({
    next:order=>{
     this.order.set(order);
-    if(restore){const pending=this.restore(id);this.pending.set(pending);if(pending)this.quantities.set(Object.fromEntries(pending.lines.map(l=>[l.sku,l.quantity])));}
+    if(restore&&!this.isDemo()){const pending=this.restore(id);this.pending.set(pending);if(pending)this.quantities.set(Object.fromEntries(pending.lines.map(l=>[l.sku,l.quantity])));}
     this.loadHistory(0);
    },error:err=>this.error.set(toApiProblem(err).detail)
   });

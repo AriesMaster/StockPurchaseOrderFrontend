@@ -1,5 +1,5 @@
 <app-breadcrumbs [items]="[{label:'Workspace'},{label:'Deliveries'}]" />
-<app-page-header title="Deliveries" description="Receive goods against approved orders and track outstanding quantities." />
+<app-page-header title="Deliveries" [description]="isDemo()?'Inspect sample deliveries and receipt history.':'Receive goods against approved orders and track outstanding quantities.'" />
 @if(notice()){<p class="feedback success" role="status">{{notice()}}</p>}
 @if(error()){<p class="feedback error" role="alert">{{error()}}</p>}
 @if(detailLoading()){<p role="status">Loading order details…</p>}
@@ -16,7 +16,7 @@
  @if(pending()){<p class="feedback" role="status">A saved receipt is awaiting confirmation. Retry the same receipt rather than creating a new one.</p><button type="button" class="primary" [disabled]="saving()||detailLoading()||historyLoading()" (click)="receive()">{{saving()?'Recording…':'Retry saved receipt'}}</button>}
  @else if(confirming()){<div class="approval-confirmation"><p>Confirm these quantities? This will permanently record the receipt and increase stock.</p><div class="toolbar"><button type="button" class="primary" [disabled]="saving()||historyLoading()" (click)="receive()">Confirm receipt</button><button type="button" (click)="confirming.set(false)">Back</button></div></div>}
  @else{<button type="button" class="primary" [disabled]="!valid()||saving()||historyLoading()" (click)="begin()">Record receipt</button>}
- }@else{<p class="muted">All ordered units have been received.</p>}
+ }@else{<p class="muted">{{selected.status==='RECEIVED'?'All ordered units have been received.':isDemo()?'Read-only demo: inspect receipt history without recording new deliveries.':'Receiving is unavailable for this order.'}}</p>}
  <h3>Receipt history</h3>
  @if(historyError()){<p role="alert" class="error">{{historyError()}}</p><button type="button" (click)="loadHistory(0)">Retry history</button>}
  @if(historyLoading()){<p role="status">Loading receipts…</p>}

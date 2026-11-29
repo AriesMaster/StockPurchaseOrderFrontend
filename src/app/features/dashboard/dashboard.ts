@@ -44,6 +44,7 @@ export class Dashboard {
  readonly error=signal('');
  readonly heading=computed(()=>{
   switch(this.auth.role()){
+   case 'DEMO_VIEWER':return 'Recruiter demo overview';
    case 'ADMIN':return 'Administration overview';
    case 'PURCHASING_OFFICER':return 'Purchasing overview';
    case 'APPROVER':return 'Approvals overview';
@@ -53,6 +54,7 @@ export class Dashboard {
  });
  readonly introduction=computed(()=>{
   switch(this.auth.role()){
+   case 'DEMO_VIEWER':return 'Explore sample procurement and inventory data. No changes can be made.';
    case 'ADMIN':return 'Welcome back. Oversee procurement and inventory.';
    case 'PURCHASING_OFFICER':return 'Welcome back. Track purchase orders and supplier commitments.';
    case 'APPROVER':return 'Welcome back. Review pending orders and decisions.';
@@ -62,6 +64,7 @@ export class Dashboard {
  });
  readonly quickActions=computed(()=>{
   switch(this.auth.role()){
+   case 'DEMO_VIEWER':return [{title:'Explore purchase orders',description:'Review sample orders at different lifecycle stages.',path:'purchase-orders'},{title:'Inspect deliveries',description:'View partial and full receipt history.',path:'deliveries'},{title:'View reports',description:'Explore live SQL aggregates and CSV export.',path:'reporting'}];
    case 'ADMIN':return [{title:'Manage employees',description:'Control who can access the system.',path:'employees'},{title:'Review orders',description:'Approve or reject submitted orders.',path:'approvals'},{title:'Receive deliveries',description:'Record goods arriving from suppliers.',path:'deliveries'}];
    case 'PURCHASING_OFFICER':return [{title:'Prepare purchase orders',description:'Choose suppliers, add products and submit for review.',path:'purchase-orders'},{title:'Browse suppliers',description:'Find supplier contact details.',path:'suppliers'}];
    case 'APPROVER':return [{title:'Review pending orders',description:'Approve or reject orders submitted by another employee.',path:'approvals'},{title:'View order history',description:'Check the current status of any order.',path:'purchase-orders'}];
@@ -71,6 +74,7 @@ export class Dashboard {
  });
  readonly visibleMetrics=computed(()=>{
   switch(this.auth.role()){
+   case 'DEMO_VIEWER':return [metrics.orders,metrics.approvals,metrics.deliveries,metrics.completed,metrics.inventory,metrics.value,metrics.units,metrics.empty];
    case 'ADMIN':return [metrics.employees,metrics.orders,metrics.approvals,metrics.inventory,metrics.deliveries,metrics.value,metrics.units,metrics.empty];
    case 'PURCHASING_OFFICER':return [metrics.drafts,metrics.orders,metrics.deliveries,metrics.approvals,metrics.value];
    case 'APPROVER':return [metrics.approvals,metrics.orders,metrics.approved,metrics.rejected];
