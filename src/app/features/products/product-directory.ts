@@ -17,7 +17,7 @@ import { Product, ProductPage } from './models/product.models';
  imports: [ReactiveFormsModule, MatDialogModule, CurrencyPipe, PageHeader, Breadcrumbs],
  template: `
  <app-breadcrumbs [items]="[{label:'Workspace'},{label:'Products'}]" />
- <app-page-header title="Products" description="Manage the product catalogue and unit prices." />
+ <app-page-header title="Products" [description]="auth.role()==='ADMIN'?'Manage the product catalogue and unit prices.':'Browse products, unit prices and availability.'" />
  @if(formOpen() && auth.role()==='ADMIN'){
  <section class="surface-card editor-card" aria-labelledby="product-editor-title">
  <form class="editor" [formGroup]="form" (ngSubmit)="save()" novalidate>

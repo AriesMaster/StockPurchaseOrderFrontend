@@ -34,7 +34,7 @@ export class PurchaseOrderDirectory {
  readonly canCreate=computed(()=>!this.approvalQueue&&['ADMIN','PURCHASING_OFFICER'].some(role=>role===this.auth.role()));
  readonly page=signal<PurchaseOrderPage|null>(null);
  readonly status=signal<PurchaseOrderStatus|undefined>(this.approvalQueue?'PENDING_APPROVAL':undefined);
- readonly statuses: PurchaseOrderStatus[]=this.approvalQueue?['PENDING_APPROVAL','APPROVED','REJECTED']:['DRAFT','PENDING_APPROVAL','APPROVED','REJECTED','PARTIALLY_RECEIVED','RECEIVED','CANCELLED'];
+ readonly statuses: PurchaseOrderStatus[]=this.approvalQueue?['PENDING_APPROVAL','APPROVED','REJECTED','PARTIALLY_RECEIVED','RECEIVED']:['DRAFT','PENDING_APPROVAL','APPROVED','REJECTED','PARTIALLY_RECEIVED','RECEIVED','CANCELLED'];
  readonly pageSize=signal(10);
  readonly loading=signal(false);
  readonly saving=signal(false);

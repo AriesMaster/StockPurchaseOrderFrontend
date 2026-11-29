@@ -27,6 +27,9 @@ describe('Purchase order approval workspace',()=>{
   const component=setup('APPROVER',1,true);
   expect(component.canCreate()).toBe(false);
   expect(component.canDecideOrder(pending)).toBe(true);
+  expect(component.statuses).toContain('RECEIVED');
+  expect(component.statuses).toContain('PARTIALLY_RECEIVED');
+  expect(component.canDecideOrder({...pending,status:'RECEIVED'})).toBe(false);
  });
  it('prevents an administrator from deciding their own submission',()=>{
   const component=setup('ADMIN',2,true);

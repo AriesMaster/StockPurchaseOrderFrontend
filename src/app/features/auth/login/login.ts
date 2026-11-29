@@ -3,7 +3,7 @@ import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angula
 import { RouterLink, Router } from '@angular/router';
 
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { switchMap, finalize } from 'rxjs';
+import { switchMap, finalize, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthStore } from '../../../core/auth/services/auth.store';
 import { AuthResponse } from '../../../core/auth/models/auth.models';
@@ -20,6 +20,8 @@ export class Login {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   readonly pending = signal(false);
+  readonly navigating = signal(false);
+  readonly signedIn = signal(false);
   readonly showPassword = signal(false);
   readonly message = signal('');
   readonly form = new FormGroup({
@@ -27,20 +29,36 @@ export class Login {
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
+  async openWorkspace(): Promise<void> {
+    if (!this.signedIn() || this.navigating()) return;
+    this.navigating.set(true);
+    this.message.set('');
+    try {
+      const opened = await this.router.navigate(['/dashboard']);
+      if (!opened && !this.destroyRef.destroyed) this.message.set('You signed in, but the workspace did not open. Try Continue to workspace.');
+    } catch {
+      if (!this.destroyRef.destroyed) this.message.set('You signed in, but the workspace could not load. Try Continue to workspace.');
+    } finally {
+      if (!this.destroyRef.destroyed) this.navigating.set(false);
+    }
+  }
+
   submit(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.pending()) return;
+    if (this.pending() || this.navigating() || this.signedIn() || this.form.invalid) return;
     this.pending.set(true);
     this.message.set('');
     const credentials = this.form.getRawValue();
     this.http.get<void>('/api/auth/csrf').pipe(
       switchMap(() => this.http.post<AuthResponse>('/api/auth/login', credentials)),
+      timeout(30000),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => { this.pending.set(false); this.form.controls.password.reset(); }),
     ).subscribe({
       next: response => {
         this.auth.setSession(response);
-        void this.router.navigate(['/dashboard']);
+        this.signedIn.set(true);
+        void this.openWorkspace();
       },
       error: (error: HttpErrorResponse) => {
         this.message.set(error.status === 401 ? 'Invalid email or password.' :

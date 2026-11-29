@@ -14,7 +14,7 @@ import { Supplier, SupplierPage } from './models/supplier.models';
  imports:[ReactiveFormsModule,MatDialogModule,PageHeader,Breadcrumbs],
  template:`
  <app-breadcrumbs [items]="[{label:'Workspace'},{label:'Suppliers'}]" />
- <app-page-header title="Suppliers" description="Manage supplier records and contact details." />
+ <app-page-header title="Suppliers" [description]="auth.role()==='ADMIN'?'Manage supplier records and contact details.':'Find supplier information and contact details.'" />
  @if(formOpen() && auth.role()==='ADMIN'){
  <section class="surface-card editor-card" aria-labelledby="supplier-editor-title">
  <form class="editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
