@@ -138,7 +138,7 @@ export class EmployeeDirectory {
   readonly editError = signal('');
   readonly roleControl = this.fb.nonNullable.control<EmployeeRole>('PURCHASING_OFFICER');
   editRole(employee: Employee): void {
-    if (this.protectedEmployee(employee) || this.saving() || this.loading() || this.creating()) return;
+    if (employee.role === 'ADMIN' || this.protectedEmployee(employee) || this.saving() || this.loading() || this.creating()) return;
     this.editError.set('');
     this.notice.set('');
     this.roleControl.setValue(employee.role);
