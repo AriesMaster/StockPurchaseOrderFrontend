@@ -17,10 +17,10 @@ const metrics={
  employees:metric('employees','Employees','All employee accounts, including disabled accounts.'),
  orders:metric('orders','Purchase orders','All purchase orders across every status.'),
  approvals:metric('approvals','Pending approvals','Submitted orders waiting for a decision.'),
- inventory:metric('inventory','Inventory items','Active catalogue products, including zero stock.'),
+ inventory:metric('inventory','Active products','Active catalogue products, including products with no stock.'),
  deliveries:metric('deliveries','Outstanding deliveries','Approved and partially received orders.'),
  drafts:metric('drafts','Draft orders','Orders not yet submitted.'),
- approved:metric('approved','Approved orders','Approved orders not yet received in part or full.'),
+ approved:metric('approved','Awaiting first delivery','Approved orders that have not received any goods yet.'),
  rejected:metric('rejected','Rejected orders','Orders declined by an authorized reviewer.'),
  partial:metric('partial','Partially received','Orders with some goods still outstanding.'),
  completed:metric('completed','Completed orders','Orders with all quantities received.'),
@@ -58,6 +58,15 @@ export class Dashboard {
    case 'APPROVER':return 'Welcome back. Review pending orders and decisions.';
    case 'WAREHOUSE_OFFICER':return 'Welcome back. Track incoming deliveries and stock levels.';
    default:return 'Welcome back. Explore your workspace.';
+  }
+ });
+ readonly quickActions=computed(()=>{
+  switch(this.auth.role()){
+   case 'ADMIN':return [{title:'Manage employees',description:'Control who can access the system.',path:'employees'},{title:'Review orders',description:'Approve or reject submitted orders.',path:'approvals'},{title:'Receive deliveries',description:'Record goods arriving from suppliers.',path:'deliveries'}];
+   case 'PURCHASING_OFFICER':return [{title:'Prepare purchase orders',description:'Choose suppliers, add products and submit for review.',path:'purchase-orders'},{title:'Browse suppliers',description:'Find supplier contact details.',path:'suppliers'}];
+   case 'APPROVER':return [{title:'Review pending orders',description:'Approve or reject orders submitted by another employee.',path:'approvals'},{title:'View order history',description:'Check the current status of any order.',path:'purchase-orders'}];
+   case 'WAREHOUSE_OFFICER':return [{title:'Receive deliveries',description:'Record the actual quantities that arrived.',path:'deliveries'},{title:'Check inventory',description:'See available stock and receipt history.',path:'inventory'}];
+   default:return [];
   }
  });
  readonly visibleMetrics=computed(()=>{

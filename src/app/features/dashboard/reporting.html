@@ -7,7 +7,7 @@
   <label>To <input type="date" #end [value]="to()" [disabled]="loading()" (change)="to.set(end.value)" required min="2000-01-01" max="2100-12-31" /></label>
   <button type="submit" class="primary" [disabled]="loading()">Apply dates</button>
  </form>
- <p class="muted">Dates are inclusive, South African time. Order reports use orders created in this period and their current status and cumulative receipts. Receipt count uses actual receipt dates.</p>
+ <p class="muted">Choose the first and last dates to include (South African time). Orders are grouped by when they were created, using their current status and total goods received so far. Receipt counts use the dates deliveries were recorded.</p>
  @if(error()){<p role="alert" class="feedback error">{{error()}}</p>}
  @if(loading()){<p role="status">Loading report…</p>}
 </section>
@@ -22,14 +22,14 @@
   <article class="surface-card metric"><h2>Outstanding units</h2><strong>{{result.outstandingUnits | number}}</strong></article>
   <article class="surface-card metric"><h2>Receipts in period</h2><strong>{{result.receiptsInPeriod | number}}</strong></article>
  </div>
- <p class="muted">Values use saved purchase order prices. They exclude drafts, rejected and cancelled orders from commitments and do not represent invoices or payments.</p>
+ <p class="muted">Committed means the value of approved purchases. Received means the value of goods delivered so far. Outstanding means the value still to arrive. Drafts, rejected and cancelled orders are excluded. These figures are not payments or invoices.</p>
  <section class="surface-card report-section">
   <div class="report-heading"><h2>Purchase orders by status</h2><button type="button" (click)="export('status')">Export status CSV</button></div>
-  @for(row of result.statuses;track row.status){<div class="status-row"><span>{{label(row.status)}}</span><div class="track"><div class="bar" [style.width.%]="result.orders?row.count/result.orders*100:0"></div></div><strong>{{row.count}}</strong></div>}@empty{<p class="muted">No orders in this period.</p>}
+  @for(row of result.statuses;track row.status){<div class="status-row"><span>{{label(row.status)}}</span><div class="track"><div class="bar" [attr.data-status]="row.status" [style.width.%]="result.orders?row.count/result.orders*100:0"></div></div><strong>{{row.count}}</strong></div>}@empty{<p class="muted">No orders in this period.</p>}
  </section>
  <section class="surface-card report-section">
   <div class="report-heading"><h2>Procurement by supplier</h2><button type="button" (click)="export('supplier')">Export supplier CSV</button></div>
-  <div class="report-table"><table><thead><tr><th>Supplier</th><th>Orders</th><th>Committed</th><th>Received</th><th>Outstanding</th></tr></thead><tbody>
+  <div class="report-table" tabindex="0" role="region" aria-label="Supplier report table"><table><thead><tr><th>Supplier</th><th>Orders</th><th>Committed</th><th>Received</th><th>Outstanding</th></tr></thead><tbody>
    @for(row of result.suppliers;track row.supplierId){<tr><td>{{row.supplierName}}</td><td>{{row.orders}}</td><td>{{row.committedValue | currency:'ZAR':'R':'1.2-2'}}</td><td>{{row.receivedValue | currency:'ZAR':'R':'1.2-2'}}</td><td>{{row.outstandingValue | currency:'ZAR':'R':'1.2-2'}}</td></tr>}
    @empty{<tr><td colspan="5" class="muted">No supplier activity in this period.</td></tr>}
   </tbody></table></div>
@@ -37,7 +37,7 @@
 }
 <section class="surface-card report-section">
  <div class="report-heading"><h2>Current inventory availability</h2><button type="button" [disabled]="inventoryLoading()" (click)="loadInventory()">Refresh stock</button></div>
- <p class="muted">Current balances, independent of the reporting period.</p>
+ <p class="muted">Stock levels right now. Changing the report dates does not change these figures.</p>
  @if(inventoryError()){<p role="alert" class="feedback error">{{inventoryError()}}</p>}
  @if(inventoryLoading()){<p role="status">Loading stock…</p>}
  @if(inventory();as stock){

@@ -3,7 +3,12 @@
 <div class="report-toolbar"><span class="muted">All-time order activity · Current inventory</span><button type="button" [disabled]="loading()" (click)="load()">Refresh</button><a class="report-link" routerLink="/dashboard/reporting">View reports</a></div>
 @if(error()){<p role="alert" class="feedback error">{{error()}}</p>}
 @if(loading()){<p role="status">Loading dashboard…</p>}
-<div class="metrics">
+<section class="quick-actions" aria-label="Quick actions">
+ @for(action of quickActions();track action.path){
+  <a class="action-link" [routerLink]="['/dashboard',action.path]"><span><strong>{{action.title}}</strong><small>{{action.description}}</small></span><span aria-hidden="true">→</span></a>
+ }
+</section>
+<div class="metrics" [attr.aria-busy]="loading()">
  @for(metric of visibleMetrics();track metric.key){
   <article class="surface-card metric">
    <div class="metric-heading"><h2>{{metric.label}}</h2><app-info-tooltip [label]="metric.label" [description]="metric.description" /></div>
@@ -16,12 +21,12 @@
 @if(data();as result){
  <section class="surface-card report-section"><h2>Purchase orders by status</h2>
   @for(row of result.statuses;track row.status){
-   <div class="status-row"><span>{{label(row.status)}}</span><div class="track"><div class="bar" [style.width.%]="result.orders?row.count/result.orders*100:0"></div></div><strong>{{row.count}}</strong></div>
+   <div class="status-row"><span>{{label(row.status)}}</span><div class="track"><div class="bar" [attr.data-status]="row.status" [style.width.%]="result.orders?row.count/result.orders*100:0"></div></div><strong>{{row.count}}</strong></div>
   }@empty{<p class="muted">No purchase orders yet.</p>}
  </section>
  <section class="surface-card report-section"><h2>Recent activity</h2>
-  <div class="report-table"><table><thead><tr><th>Activity</th><th>Order</th><th>Supplier</th><th>Employee</th><th>Recorded</th></tr></thead><tbody>
-   @for(event of result.activity;track $index){<tr><td>{{activityLabel(event.type)}}</td><td>#{{event.orderId}}</td><td>{{event.supplierName}}</td><td>{{event.employeeId??'Unknown'}}</td><td>{{event.occurredAt | date:'medium'}}</td></tr>}
+  <div class="report-table" tabindex="0" role="region" aria-label="Recent activity table"><table><thead><tr><th>Activity</th><th>Order</th><th>Supplier</th><th>Employee</th><th>Recorded</th></tr></thead><tbody>
+   @for(event of result.activity;track $index){<tr><td>{{activityLabel(event.type)}}</td><td>#{{event.orderId}}</td><td>{{event.supplierName}}</td><td>{{event.employeeId===null?'Unknown':'Employee #'+event.employeeId}}</td><td>{{event.occurredAt | date:'medium'}}</td></tr>}
    @empty{<tr><td colspan="5" class="muted">No submissions, decisions or receipts recorded yet.</td></tr>}
   </tbody></table></div>
  </section>

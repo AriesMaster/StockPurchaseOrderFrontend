@@ -35,8 +35,16 @@
     @if (logoutError()) { <p role="alert">{{ logoutError() }}</p> }
     <section id="workspace-help" class="help-panel" [hidden]="!helpOpen()" aria-labelledby="help-title">
       <div class="help-heading"><h2 id="help-title">Using StockFlow</h2><button type="button" (click)="helpOpen.set(false)">Close</button></div>
-      <p>Start with Overview. Your workspace shows the modules relevant to your role.</p>
-      <p>Look for information icons beside unfamiliar terms. They explain what a field or action means.</p>
+      <p>Use Overview for a summary and quick links. Your menu only shows tools available to your role.</p>
+      <div class="help-steps">
+       @switch(auth.role()){
+        @case('ADMIN'){<p><strong>Set up:</strong> Create employee accounts and maintain suppliers, products and supplier prices.</p><p><strong>Operate:</strong> Create orders, review other employees' submissions and record deliveries.</p>}
+        @case('PURCHASING_OFFICER'){<p><strong>Prepare:</strong> Choose a supplier, add products and save a draft purchase order.</p><p><strong>Submit:</strong> Open the draft and submit it for approval by another employee.</p>}
+        @case('APPROVER'){<p><strong>Review:</strong> Open Approvals, select a pending order and check quantities and prices.</p><p><strong>Decide:</strong> Approve it or reject it with a reason. You cannot decide your own submission.</p>}
+        @case('WAREHOUSE_OFFICER'){<p><strong>Receive:</strong> Open Deliveries, choose an approved or partially received order and enter the quantities that arrived.</p><p><strong>Verify:</strong> Check Inventory to see updated stock and movement history.</p>}
+       }
+       <p><strong>Understand the numbers:</strong> Reporting shows approved purchase values, goods received and current inventory. Information buttons explain individual metrics.</p>
+      </div>
     </section>
     <router-outlet />
   </main>

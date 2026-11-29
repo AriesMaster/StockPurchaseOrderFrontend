@@ -19,10 +19,10 @@ describe('Role-specific dashboard',()=>{
  }
  afterEach(()=>http.verify());
  const cases:{role:Role;heading:string;metrics:string[]}[]=[
-  {role:'ADMIN',heading:'Administration overview',metrics:['Employees','Purchase orders','Pending approvals','Inventory items','Outstanding deliveries','Committed order value','Units on hand','Out of stock']},
+  {role:'ADMIN',heading:'Administration overview',metrics:['Employees','Purchase orders','Pending approvals','Active products','Outstanding deliveries','Committed order value','Units on hand','Out of stock']},
   {role:'PURCHASING_OFFICER',heading:'Purchasing overview',metrics:['Draft orders','Purchase orders','Outstanding deliveries','Pending approvals','Committed order value']},
-  {role:'APPROVER',heading:'Approvals overview',metrics:['Pending approvals','Purchase orders','Approved orders','Rejected orders']},
-  {role:'WAREHOUSE_OFFICER',heading:'Warehouse overview',metrics:['Outstanding deliveries','Inventory items','Partially received','Completed orders','Recorded receipts','Units on hand','Out of stock']}
+  {role:'APPROVER',heading:'Approvals overview',metrics:['Pending approvals','Purchase orders','Awaiting first delivery','Rejected orders']},
+  {role:'WAREHOUSE_OFFICER',heading:'Warehouse overview',metrics:['Outstanding deliveries','Active products','Partially received','Completed orders','Recorded receipts','Units on hand','Out of stock']}
  ];
  for(const entry of cases)it('shows live metrics for '+entry.role,()=>{
   const fixture=setup(entry.role);
@@ -32,6 +32,9 @@ describe('Role-specific dashboard',()=>{
   expect(Array.from(root.querySelectorAll('article h2')).map(h=>h.textContent?.trim())).toEqual(entry.metrics);
   expect(root.querySelectorAll('app-info-tooltip').length).toBe(entry.metrics.length);
   expect(root.textContent).toContain('Order approved');
+  expect(root.textContent).toContain('Employee #4');
+  expect(root.querySelectorAll('.action-link').length).toBeGreaterThan(0);
+  expect(root.querySelector('.bar')?.getAttribute('data-status')).toBe('APPROVED');
   expect(root.textContent).not.toContain('Data not available yet');
  });
  it('shows an error instead of fabricated zeros and retries',()=>{

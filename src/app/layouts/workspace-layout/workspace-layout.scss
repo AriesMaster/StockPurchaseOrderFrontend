@@ -26,3 +26,5 @@ footer { border-bottom:0; border-top:1px solid var(--border-color); font-size:.8
 .skip-link { position:absolute; left:12px; top:12px; transform:translateY(-200%); background:white; padding:12px; z-index:10; }
 .skip-link:focus { transform:none; }
 @media(max-width:760px) { .workspace { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr auto; } header { flex-wrap:wrap; padding:12px 16px; } .header-end { flex-wrap:wrap; } .identity { text-align:left; } .menu-button { display:block; } aside { display:none; border-right:0; border-bottom:1px solid var(--border-color); } aside.open { display:flex; } main { grid-row:3; } footer { grid-row:4; } }
+
+nav{display:grid;gap:3px}nav a{padding:10px 12px;font-size:.91rem}nav a:hover:not(.active){background:#f0f0f0}aside{gap:14px}.help-panel p{margin-top:10px;font-size:.9rem;color:#444}.help-steps{display:grid;gap:4px}.help-steps strong{color:#111}main{width:100%;max-width:1600px;justify-self:center}.identity strong{font-size:.9rem}.identity small{font-size:.76rem}@media(max-width:760px){.header-end{gap:8px}.identity{width:100%}main{padding:16px}footer{gap:8px}nav a{min-height:44px}}
