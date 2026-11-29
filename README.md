@@ -1,6 +1,6 @@
 # StockFlow — Frontend
 
-An Angular workspace for a hardware store to manage supplier catalogues, purchase order approvals, goods receiving and inventory. A buyer chooses a supplier, adds products from its catalogue and sees the total in rand.
+An Angular workspace for a hardware store to manage supplier catalogues, purchase order approvals, goods receiving, inventory and reporting. A buyer chooses a supplier, adds products from its catalogue and sees the total in rand.
 
 This guide describes the `feature/auth-ui` branch.
 
@@ -19,7 +19,7 @@ Creating a draft leaves stock unchanged. Administrators and purchasing officers 
 
 | Route | Who can use it | What it does |
 |---|---|---|
-| `/dashboard` | All active roles | Opens the role dashboard after login or session restoration. |
+| `/dashboard` | All active roles | Opens the live role dashboard with relevant metrics, quick actions and recent activity after login or session restoration. |
 | `/dashboard/employees` | Administrator | Creates employees and changes roles and account status. |
 | `/dashboard/suppliers` | All can read, administrator can edit | Searches suppliers and manages contact details and active status. |
 | `/dashboard/products` | All can read, administrator can edit | Searches products by SKU or name and manages prices and active status. |
@@ -28,6 +28,7 @@ Creating a draft leaves stock unchanged. Administrators and purchasing officers 
 | `/dashboard/approvals` | ADMIN, APPROVER | Review pending submissions, approve or reject another employee’s order, inspect decision history. |
 | `/dashboard/deliveries` | ADMIN, WAREHOUSE_OFFICER | Record partial/full delivery, inspect outstanding quantities and receipt history. |
 | `/dashboard/inventory` | All active roles | Search balances and view per-product stock movements. |
+| `/dashboard/reporting` | All active roles | Date-filtered order and supplier reports, inventory availability and CSV downloads. |
 
 Spring Security enforces permissions. Angular uses route guards, keeps the access token in memory and restores the session through the API.
 
@@ -67,7 +68,7 @@ src/app/
 ├── features/
 │   ├── home/                  # Public landing page
 │   ├── auth/login/
-│   ├── dashboard/
+│   ├── dashboard/             # Live role dashboards, reporting and CSV serialization
 │   ├── employees/
 │   ├── suppliers/             # Supplier directory, catalogue editor and HTTP services
 │   ├── products/              # Product directory and HTTP service
@@ -77,17 +78,27 @@ src/app/
 └── shared/components/         # Navigation, breadcrumbs, page headers and dialogs
 ```
 
+## Dashboards, reporting and usability
+
+Dashboard figures come from the reporting API, not placeholders. Each employee role sees relevant metrics and shortcuts. The reports use South African inclusive date ranges; orders are grouped by creation date and current status and received quantities, while receipts are counted by receipt date. Inventory availability is current. Committed, received and outstanding values use saved order prices, not payments. CSV exports quote cells and neutralize formula-like text.
+
+The workspace uses consistent lighter surfaces, meaningful status colours, clear empty states, step-by-step order and supplier guidance, stock availability labels, keyboard focus styles and role-specific help. Approval filters include completed and partially received orders. Login handles a successful authentication followed by failed workspace navigation, allowing the user to retry without submitting credentials again; the original intermittent failure was not diagnosed.
+
+The public homepage describes implemented capabilities and the four roles, retains the dotted monochrome identity, and links to sign-in or the authenticated workspace. Header and footer branding are consistent across public and employee pages. Access remains invitation/account based; no public credentials are supplied.
+
 ## Verification and next work
 
-On 28 November 2026 the production build succeeded and **141 Vitest tests passed across 20 files** at [e3ad3a5](https://github.com/AriesMaster/StockPurchaseOrderFrontend/commit/e3ad3a5501da897c082cb220a3a171ce21466fe5). The matching backend passed 130 tests. Tests cover approval permissions and rejection reasons, receipt quantity validation, CSRF and reusing the original idempotency key after an uncertain response.
+On 29 November 2026, the reporting milestone passed the production build and 145 Vitest tests; the backend passed 132 tests (277 total at that checkpoint). Local browser verification confirmed all four role workspaces, independent approval, full receiving, inventory reconciliation and reporting totals. Order #4 was fully received and order #5 successfully submitted for review; pending value is excluded from commitments.
 
-Local browser verification confirmed draft editing/cancellation, supplier-aware draft creation, submission, approval by a distinct employee, approval filtering, delivery queue and inventory reads. Manual rejection and receipt posting/stock reconciliation remain pending. Receipt retries keep the same request in session storage while confirmation is uncertain; this does not deduplicate independently entered deliveries.
+Subsequent UI refinement passed [frontend CI](https://github.com/AriesMaster/StockPurchaseOrderFrontend/actions/runs/46258864016) and was visually verified. The homepage, navbar and footer update passed [CI](https://github.com/AriesMaster/StockPurchaseOrderFrontend/actions/runs/46260616819), including added home and workspace shell regression tests. Browser verification of that latest shell is pending. The 277-test figure is the earlier local reporting checkpoint, not the latest CI test count.
 
-Next: reporting, live dashboard metrics and final local/hosted workflow verification. Dashboard metrics are still placeholders.
+Manual rejection, partial delivery, date-filter/CSV download checks and hosted workflows remain outstanding. Receipt retries retain the same key and payload in session storage after uncertain responses; independently entered deliveries are not deduplicated.
+
+Next: architecture and code quality review, security hardening, performance and observability, safe demo access and release verification.
 
 ## Cloud deployment
 
-Netlify builds `feature/auth-ui` with `npm run build`, publishes `dist/stock-purchase-order-frontend/browser` and proxies `/api/*` to Render before the SPA fallback. The preview health and proxied CSRF checks were recorded on 26 November. The latest approval, receiving and inventory workflows still need a hosted browser walkthrough. Public demo isolation is pending. [Deployment notes](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/cloud-deployment.md)
+Netlify builds `feature/auth-ui` with `npm run build`, publishes `dist/stock-purchase-order-frontend/browser` and proxies `/api/*` to Render before the SPA fallback. The preview health and proxied CSRF checks were recorded on 26 November. The latest procurement, reporting and UI workflows still need a hosted browser walkthrough. Public demo isolation is pending. [Deployment notes](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/cloud-deployment.md)
 
 ## Documentation
 
