@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, inject } from '@angular/core';
+import { AuthStore } from '../../../core/auth/services/auth.store';
 import { RouterLink } from '@angular/router';
 @Component({selector:'app-navbar', imports:[RouterLink], templateUrl:'./navbar.html', styleUrl:'./navbar.scss'})
-export class Navbar { protected readonly open = signal(false); }
+export class Navbar { readonly auth = inject(AuthStore); protected readonly open = signal(false); }

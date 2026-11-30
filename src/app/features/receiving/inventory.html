@@ -1,0 +1,18 @@
+<app-breadcrumbs [items]="[{label:'Workspace'},{label:'Inventory'}]" />
+<app-page-header title="Inventory" description="See how much stock is available and where it came from." />
+@if(selected();as item){
+<section class="surface-card editor-card">
+ <div class="heading"><div><h2>{{item.productName}}</h2><p class="muted">{{item.sku}} · Stock movement history</p></div><button type="button" [disabled]="movementLoading()" (click)="close()">Close details</button></div>
+ @if(movementError()){<p class="feedback error" role="alert">{{movementError()}}</p><button type="button" (click)="loadMovements(0)">Retry</button>}
+ @if(movementLoading()){<p role="status">Loading stock movements…</p>}
+ @if(movements();as data){<div class="table-scroll" tabindex="0" role="region" aria-label="Stock and delivery table"><table><thead><tr><th>Movement</th><th>Purchase order</th><th>Receipt</th><th>Quantity change</th><th>Recorded</th><th>Employee</th></tr></thead><tbody>@for(movement of data.content;track movement.id){<tr><td>#{{movement.id}}</td><td>#{{movement.purchaseOrderId}}</td><td>#{{movement.receiptId}}</td><td class="movement-positive">+{{movement.quantityChange}}</td><td>{{movement.recordedAt | date:'medium'}}</td><td>{{movement.recordedBy??'Unknown'}}</td></tr>}@empty{<tr><td colspan="6" class="empty">No receipts have added stock to this product yet.</td></tr>}</tbody></table></div>
+ <div class="pager"><span>{{data.totalElements}} movements</span><div class="toolbar"><button type="button" [disabled]="movementLoading()||data.number===0" (click)="loadMovements(data.number-1)">Previous</button><button type="button" [disabled]="movementLoading()||data.number+1>=data.totalPages" (click)="loadMovements(data.number+1)">Next</button></div></div>}
+</section>}
+<section class="surface-card directory">
+ <div class="heading"><div><h2>Stock balances</h2><p class="muted">Stock on hand increases when a delivery is recorded. Select View movements to see the receipts that added stock.</p></div></div>
+ <form class="toolbar search-form" (submit)="$event.preventDefault();find(query.value)"><input #query aria-label="Search inventory" placeholder="Find by product or SKU…" [value]="search()" maxlength="150"/><button type="submit" [disabled]="loading()">Search</button><button type="button" [disabled]="loading()" (click)="load(page()?.number??0)">Refresh</button></form>
+ @if(error()){<p class="feedback error" role="alert">{{error()}}</p>}
+ @if(loading()){<p role="status">Loading inventory…</p>}
+ @if(page();as data){<div class="table-scroll" tabindex="0" role="region" aria-label="Stock and delivery table"><table><thead><tr><th>SKU</th><th>Product</th><th>Status</th><th>Stock on hand</th><th>Actions</th></tr></thead><tbody>@for(item of data.content;track item.sku){<tr><td>{{item.sku}}</td><td>{{item.productName}}</td><td><span class="status" [attr.data-status]="item.active?'APPROVED':'DRAFT'">{{item.active?'Active':'Inactive'}}</span></td><td class="stock-count">{{item.quantityOnHand}} @if(item.quantityOnHand===0){<small>Out of stock</small>}</td><td><button type="button" [disabled]="movementLoading()" (click)="view(item)">View movements</button></td></tr>}@empty{<tr><td colspan="5" class="empty">No matching products found.</td></tr>}</tbody></table></div>
+ <div class="pager"><span>{{data.totalElements}} products @if(data.totalPages){ · Page {{data.number+1}} of {{data.totalPages}}}</span><div class="toolbar"><button type="button" [disabled]="loading()||data.number===0" (click)="load(data.number-1)">Previous</button><button type="button" [disabled]="loading()||data.number+1>=data.totalPages" (click)="load(data.number+1)">Next</button></div></div>}
+</section>

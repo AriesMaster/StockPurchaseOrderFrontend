@@ -1,0 +1,36 @@
+<app-breadcrumbs [items]="[{label:'Workspace'},{label:'Deliveries'}]" />
+<app-page-header title="Deliveries" description="Receive goods against approved orders and track outstanding quantities." />
+@if(notice()){<p class="feedback success" role="status">{{notice()}}</p>}
+@if(error()){<p class="feedback error" role="alert">{{error()}}</p>}
+@if(detailLoading()){<p role="status">Loading order details…</p>}
+@if(order();as selected){
+<section class="surface-card editor-card">
+ <div class="heading"><div><h2>Purchase order #{{selected.id}}</h2><p class="muted">{{selected.supplierName}}</p></div><button type="button" [disabled]="saving()||detailLoading()||historyLoading()" (click)="close()">Close details</button></div>
+ <p><span class="status" [attr.data-status]="selected.status">{{label(selected.status)}}</span></p>
+ @if(canReceive()||pending()){
+ <h3>Record delivery</h3><p class="muted">Enter only the quantity that actually arrived today. Leave products that did not arrive at zero. You can record the remaining goods in a later delivery.</p>
+ @if(!pending()){<button type="button" [disabled]="saving()||confirming()" (click)="fillOutstanding()">Fill all remaining quantities</button>}
+ <div class="table-scroll receiving-table" tabindex="0" role="region" aria-label="Receipt quantities table"><table><thead><tr><th>Product</th><th>Ordered</th><th>Received</th><th>Outstanding</th><th>Receiving now</th></tr></thead><tbody>
+ @for(line of selected.lines;track line.sku){<tr><td><strong>{{line.productName}}</strong><small>{{line.sku}}</small></td><td>{{line.orderedQuantity}}</td><td>{{line.receivedQuantity}}</td><td>{{line.outstandingQuantity}}</td><td><input #qty type="number" min="0" [max]="line.outstandingQuantity" step="1" class="quantity" [attr.aria-label]="'Receiving quantity for '+line.sku" [value]="quantities()[line.sku]??0" [disabled]="saving()||!!pending()||confirming()||line.outstandingQuantity===0" (input)="changeQuantity(line.sku,qty.valueAsNumber)" /></td></tr>}
+ </tbody></table></div>
+ @if(pending()){<p class="feedback" role="status">A saved receipt is awaiting confirmation. Retry the same receipt rather than creating a new one.</p><button type="button" class="primary" [disabled]="saving()||detailLoading()||historyLoading()" (click)="receive()">{{saving()?'Recording…':'Retry saved receipt'}}</button>}
+ @else if(confirming()){<div class="approval-confirmation"><p>Confirm these quantities? This will permanently record the receipt and increase stock.</p><div class="toolbar"><button type="button" class="primary" [disabled]="saving()||historyLoading()" (click)="receive()">Confirm receipt</button><button type="button" (click)="confirming.set(false)">Back</button></div></div>}
+ @else{<button type="button" class="primary" [disabled]="!valid()||saving()||historyLoading()" (click)="begin()">Record receipt</button>}
+ }@else{<p class="muted">All ordered units have been received.</p>}
+ <h3>Receipt history</h3>
+ @if(historyError()){<p role="alert" class="error">{{historyError()}}</p><button type="button" (click)="loadHistory(0)">Retry history</button>}
+ @if(historyLoading()){<p role="status">Loading receipts…</p>}
+ @if(history();as data){
+ @for(receipt of data.content;track receipt.id){<article class="receipt"><div class="heading"><strong>Receipt #{{receipt.id}}</strong><small>{{receipt.recordedAt | date:'medium'}} · Employee #{{receipt.recordedBy??'Unknown'}}</small></div><span class="status" [attr.data-status]="receipt.orderStatusAfter">{{label(receipt.orderStatusAfter)}}</span><div class="table-scroll receiving-table" tabindex="0" role="region" aria-label="Receipt quantities table"><table><thead><tr><th>SKU</th><th>Received in this delivery</th><th>Outstanding after delivery</th></tr></thead><tbody>@for(line of receipt.lines;track line.sku){<tr><td>{{line.sku}}</td><td>{{line.quantity}}</td><td>{{line.outstandingQuantityAfter}}</td></tr>}</tbody></table></div></article>}
+ @empty{<p class="muted">No receipts recorded yet.</p>}
+ <div class="pager"><span>{{data.totalElements}} receipts</span><div class="toolbar"><button type="button" [disabled]="historyLoading()||saving()||data.number===0" (click)="loadHistory(data.number-1)">Previous</button><button type="button" [disabled]="historyLoading()||saving()||data.number+1>=data.totalPages" (click)="loadHistory(data.number+1)">Next</button></div></div>
+ }
+</section>}
+<section class="surface-card directory">
+ <div class="heading"><div><h2>Delivery queue</h2><p class="muted">Choose an approved order to record its first delivery, a partially received order for the remaining goods, or a received order to view receipt history.</p></div></div>
+ <div class="toolbar filters"><label>Status <select #filterSelect [value]="status()" [disabled]="loading()||saving()" (change)="filter(filterSelect.value)">@for(value of statuses;track value){<option [value]="value">{{label(value)}}</option>}</select></label><button type="button" [disabled]="loading()||saving()" (click)="load(page()?.number??0)">Refresh</button></div>
+ @if(loading()){<p role="status">Loading deliveries…</p>}
+ @if(page();as data){<div class="table-scroll" tabindex="0" role="region" aria-label="Stock and delivery table"><table><thead><tr><th>Order</th><th>Supplier</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+ @for(item of data.content;track item.id){<tr><td>#{{item.id}}</td><td>{{item.supplierName}}</td><td>{{item.createdAt | date:'mediumDate'}}</td><td><span class="status" [attr.data-status]="item.status">{{label(item.status)}}</span></td><td><button type="button" [disabled]="saving()||detailLoading()||historyLoading()" (click)="view(item.id)">View delivery</button></td></tr>}@empty{<tr><td colspan="5" class="empty">{{status()==='APPROVED'?'No approved orders are waiting for their first delivery.':status()==='PARTIALLY_RECEIVED'?'No orders have partially received deliveries.':'No completed deliveries yet.'}}</td></tr>}
+ </tbody></table></div><div class="pager"><span>{{data.totalElements}} orders @if(data.totalPages){ · Page {{data.number+1}} of {{data.totalPages}}}</span><div class="toolbar"><button type="button" [disabled]="loading()||data.number===0" (click)="load(data.number-1)">Previous</button><button type="button" [disabled]="loading()||data.number+1>=data.totalPages" (click)="load(data.number+1)">Next</button></div></div>}
+</section>

@@ -1,0 +1,61 @@
+<section class="login-shell container" [class.has-demo]="demoState() !== 'disabled' && !signedIn()">
+  <div class="surface-card login-card">
+    <a routerLink="/" class="back">← Back to home</a>
+    <p class="eyebrow">STOCKFLOW / WORKSPACE</p>
+    <h1>Welcome back.</h1>
+    <p class="intro">Sign in to manage purchasing and inventory.</p>
+    @if(signedIn()){
+      <p class="login-success" role="status">You are signed in. @if(navigating()){Opening your workspace…}</p>
+      @if(message()){<p role="alert" class="login-error">{{message()}}</p>}
+      <button type="button" class="btn btn-primary submit" [disabled]="navigating()" (click)="openWorkspace()">{{navigating()?'Opening workspace…':'Continue to workspace'}}</button>
+    }@else{
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label for="email">Email address</label>
+      <input id="email" type="email" formControlName="email" autocomplete="username" required />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <p class="error">Enter a valid email address.</p>
+      }
+      <label for="password">Password</label>
+      <div class="password-field">
+        <input id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" required />
+        <button type="button" (click)="showPassword.update(v => !v)" [attr.aria-pressed]="showPassword()">{{ showPassword() ? 'Hide' : 'Show' }}</button>
+      </div>
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <p class="error">Enter your password.</p>
+      }
+      <button class="btn btn-primary submit" type="submit" [disabled]="pending()">{{ pending() ? 'Signing in…' : 'Sign in' }}</button>
+      @if (message()) { <p role="alert" class="login-error">{{ message() }}</p> }
+    </form>}
+    <p class="note">{{demoEnabled()?'Use your employee credentials or choose a recruiter demo account.':demoState()==='disabled'?'Access is by invitation only. Contact your administrator for an account.':'Use your employee credentials or wait for demo availability.'}}</p>
+  </div>
+  @if(demoState()!=='disabled'&&!signedIn()){
+      <section class="surface-card demo-accounts" aria-labelledby="demo-heading">
+        <p class="eyebrow demo-eyebrow">PORTFOLIO DEMONSTRATION</p>
+        <h2 id="demo-heading">Demo login details for recruiters</h2>
+        @if(demoState()==='loading'){
+          <div class="demo-status" role="status" aria-live="polite">
+            <span class="demo-spinner" aria-hidden="true"></span>
+            <div><strong>Starting the StockFlow demo server</strong><p>The server may take a moment to start. Please wait while we prepare your demo accounts.</p><p>Automatically reconnecting. No need to refresh this page.</p><p aria-live="off">Elapsed time: {{demoElapsedSeconds()}} seconds</p></div>
+          </div>
+        } @else if(demoState()==='error'){
+          <div class="demo-status" role="status"><div><strong>Demo server is temporarily unavailable</strong><p>Please try again to reconnect.</p></div></div>
+          <button type="button" class="btn btn-primary" (click)="retryDemo()">Retry connection</button>
+        } @else if(demoEnabled()){
+        <p class="note">Explore StockFlow using the accounts provided below. Select a role to fill the sign-in form, then sign in, or enter the details manually.</p>
+        <p class="demo-password">Password for all roles: <code>{{demoPassword}}</code></p>
+        @for(account of demoAccounts;track account.email){
+          <div class="demo-account">
+            <div><strong>{{account.label}}</strong><small>{{account.email}}</small></div>
+            <button type="button" [disabled]="pending()" (click)="fillDemo(account.email)">Use account</button>
+          </div>
+        }
+        <aside class="demo-explanation" aria-label="About the public demo">
+          <strong>About this portfolio demo</strong>
+          <p>This is an interactive application, not a read-only preview. Try each role and complete the purchasing workflow using fictional details.</p>
+          <p>Shared demo accounts cannot be deactivated or reassigned, so every visitor can sign in. To test employee role and status changes, sign in as Administrator and create a sample employee.</p>
+          <p>Sample records are shared with other visitors. The owner can restore the published login details if needed without deleting business records.</p>
+        </aside>
+        }
+      </section>
+  }
+</section>

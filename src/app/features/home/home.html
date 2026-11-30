@@ -1,1 +1,52 @@
-<div class="container"><section class="hero" aria-labelledby="hero-title"><div><span class="eyebrow">STOCK &amp; PURCHASE ORDER SYSTEM</span><h1 id="hero-title">Simplify purchasing.<br>Take control of your stock.</h1><p class="intro">One connected platform designed to manage purchase orders, approvals, deliveries and inventory.</p><div class="actions"><a class="btn btn-primary" href="#workflow">Explore workflow ↗</a><a class="btn btn-secondary" href="#features">View features</a></div><p class="note">Portfolio project · In development</p></div><div class="surface-card workflow" id="workflow"><div class="window"><span>● ● ●</span><span>order.workflow</span></div><h2>From order to inventory</h2><ol><li>Create purchase order</li><li>Approve order</li><li>Receive delivery</li><li>Update inventory</li></ol><p class="note">Planned business workflow</p></div></section><section id="features" class="features"><span class="eyebrow">CORE CAPABILITIES</span><h2>Everything in one place.</h2><div class="cards"><article class="surface-card"><span>01 / ORDERS</span><h3>Purchase orders</h3><p>Create and track orders through approval.</p></article><article class="surface-card"><span>02 / STOCK</span><h3>Stock management</h3><p>Track inventory quantities and stock movements.</p></article><article class="surface-card"><span>03 / DELIVERY</span><h3>Delivery tracking</h3><p>Record partial deliveries and prevent over-receiving.</p></article></div></section></div>
+<div class="container">
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <span class="eyebrow">PURCHASING &amp; INVENTORY MANAGEMENT</span>
+      <h1 id="hero-title">Simplify purchasing.<br>Stay on top of stock.</h1>
+      <p class="intro">Manage suppliers, approve purchase orders, record deliveries and keep track of inventory — all in one connected workspace.</p>
+      <div class="actions">
+        <a class="btn btn-primary" [routerLink]="auth.isAuthenticated()?'/dashboard':'/login'">{{auth.isAuthenticated()?'Open workspace':'Sign in to StockFlow'}} <span aria-hidden="true">→</span></a>
+        <a class="btn btn-secondary" routerLink="/" fragment="features">Explore features</a>
+      </div>
+      <p class="note">Full-stack portfolio project · Employee accounts are required for workspace access.</p>
+    </div>
+    <div class="surface-card workflow" id="workflow">
+      <span class="eyebrow">THE PROCUREMENT WORKFLOW</span>
+      <h2>From supplier to stock</h2>
+      <ol>
+        <li><div><strong>Create and submit an order</strong><small>Choose a supplier, products and quantities.</small></div></li>
+        <li><div><strong>Review and approve</strong><small>A different authorized employee reviews the order.</small></div></li>
+        <li><div><strong>Record delivered goods</strong><small>Receive all or part of the order.</small></div></li>
+        <li><div><strong>Track inventory automatically</strong><small>Stock balances and movement history update when receipts are recorded.</small></div></li>
+      </ol>
+      <p class="note">Each submission, approval and receipt is traceable to an employee.</p>
+    </div>
+  </section>
+  <section id="features" class="features" aria-labelledby="features-title">
+    <span class="eyebrow">CORE CAPABILITIES</span>
+    <h2 id="features-title">Everything in one place.</h2>
+    <p class="section-intro">Follow your purchases from the first supplier quote to goods arriving in the warehouse.</p>
+    <div class="cards">
+      <article class="surface-card"><span>01 / SUPPLIERS</span><h3>Supplier catalogues</h3><p>Manage supplier contact details, available products and agreed purchasing prices.</p></article>
+      <article class="surface-card"><span>02 / ORDERS</span><h3>Purchase orders</h3><p>Build drafts, check totals and submit orders for review.</p></article>
+      <article class="surface-card"><span>03 / APPROVALS</span><h3>Order approvals</h3><p>Review submissions, approve purchases or reject with a reason.</p></article>
+      <article class="surface-card"><span>04 / DELIVERIES</span><h3>Goods receiving</h3><p>Record partial and complete deliveries without exceeding ordered quantities.</p></article>
+      <article class="surface-card"><span>05 / INVENTORY</span><h3>Stock management</h3><p>Check current stock, identify out-of-stock products and trace receipt movements.</p></article>
+      <article class="surface-card"><span>06 / REPORTING</span><h3>Dashboards and reports</h3><p>View purchasing commitments, order status and inventory metrics. Export date-filtered reports as CSV.</p></article>
+    </div>
+  </section>
+  <section class="roles" id="roles" aria-labelledby="roles-title">
+    <span class="eyebrow">ROLE-BASED WORKSPACES</span>
+    <h2 id="roles-title">The right tools for every employee.</h2>
+    <div class="role-grid">
+      <article><h3>Administrator</h3><p>Manage employees, suppliers, products and purchasing operations.</p></article>
+      <article><h3>Purchasing Officer</h3><p>Prepare purchase orders and submit them for approval.</p></article>
+      <article><h3>Approver</h3><p>Review orders submitted by other employees and record decisions.</p></article>
+      <article><h3>Warehouse Officer</h3><p>Record deliveries and monitor stock balances.</p></article>
+    </div>
+  </section>
+  <section class="surface-card closing" aria-labelledby="closing-title">
+    <div><h2 id="closing-title">Ready to open your workspace?</h2><p>Sign in using your assigned employee account. Your role determines which actions you can perform.</p></div>
+    <a class="btn btn-primary" [routerLink]="auth.isAuthenticated()?'/dashboard':'/login'">{{auth.isAuthenticated()?'Open workspace':'Sign in'}} <span aria-hidden="true">→</span></a>
+  </section>
+</div>
