@@ -2,9 +2,9 @@
 
 An Angular workspace for a hardware store to manage supplier catalogues, purchase order approvals, goods receiving, inventory and reporting. A buyer chooses a supplier, adds products from its catalogue and sees the total in rand.
 
-This guide describes the `feature/auth-ui` branch.
+This guide describes the `main` branch, the stable production branch.
 
-[Portfolio case study](https://thabo.netlify.app/stockflow.html) · [Live interactive demo](https://stockflow-management.netlify.app/login) · [Spring Boot API](https://github.com/AriesMaster/StockPurchaseOrderBackend/tree/feature/auth-persistence)
+[Portfolio case study](https://thabo.netlify.app/stockflow.html) · [Live interactive demo](https://stockflow-management.netlify.app/login) · [Spring Boot API](https://github.com/AriesMaster/StockPurchaseOrderBackend/tree/main)
 
 ## Create a purchase order
 
@@ -46,7 +46,7 @@ Install Node.js compatible with Angular 22 and npm, then run:
 ```bash
 git clone https://github.com/AriesMaster/StockPurchaseOrderFrontend.git
 cd StockPurchaseOrderFrontend
-git switch feature/auth-ui
+git switch main
 npm ci
 npm start
 ```
@@ -98,28 +98,28 @@ Next: architecture and code quality review, security hardening, performance and 
 
 ## Cloud deployment
 
-Netlify builds `feature/auth-ui` with `npm run build`, publishes `dist/stock-purchase-order-frontend/browser` and proxies `/api/*` to Render before the SPA fallback. The preview health and proxied CSRF checks were recorded on 26 November. The latest procurement, reporting and UI workflows still need a hosted browser walkthrough. Public demo access is enabled on the shared sample deployment, with four protected role accounts. [Deployment notes](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/cloud-deployment.md)
+Netlify builds `main` with `npm run build`, publishes `dist/stock-purchase-order-frontend/browser` and proxies `/api/*` to Render before the SPA fallback. On 30 November 2026 Netlify published `main` commit `d046b0a` after successful Angular CI; live application access was confirmed. A complete hosted business-workflow walkthrough remains outstanding. Public demo access is enabled on the shared sample deployment, with four protected role accounts. [Deployment notes](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/main/docs/cloud-deployment.md)
 
 ## Documentation
 
-- [Backend repository](https://github.com/AriesMaster/StockPurchaseOrderBackend/tree/feature/auth-persistence)
-- [System design](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/system-design.md)
-- [API contract](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/api-contract.md)
-- [Database design and ERD](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/database-design.md)
-- [Technical specification](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/technical-specification.md)
-- [Physical DFD](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/physical-dfd.md)
+- [Backend repository](https://github.com/AriesMaster/StockPurchaseOrderBackend/tree/main)
+- [System design](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/main/docs/system-design.md)
+- [API contract](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/main/docs/api-contract.md)
+- [Database design and ERD](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/main/docs/database-design.md)
+- [Technical specification](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/main/docs/technical-specification.md)
+- [Physical DFD](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/main/docs/physical-dfd.md)
 
 See [LICENSE](LICENSE).
 
 ## Public portfolio access
 
-When the backend enables demo access, the login page displays four public role credentials and prefill buttons. Shared demo identities cannot be reassigned or deactivated. The sign-in page and employee directory explain why these intentional safeguards exist and direct visitors to create sample employees to test role/status changes. Ordinary employee actions and business workflows retain their normal behavior. See the [demo setup and restore instructions](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/public-demo.md).
+When the backend enables demo access, the login page displays four public role credentials and prefill buttons. Shared demo identities cannot be reassigned or deactivated. The sign-in page and employee directory explain why these intentional safeguards exist and direct visitors to create sample employees to test role/status changes. Ordinary employee actions and business workflows retain their normal behavior. See the [demo setup and restore instructions](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/main/docs/public-demo.md).
 
 ## Recruiter evidence checkpoint — 29 November 2026
 
 - Latest [Angular CI](https://github.com/AriesMaster/StockPurchaseOrderFrontend/actions/runs/46284427776) passed **150 tests in 24 files** and the production build (31-second workflow, one build artifact). Earlier local screenshot: 148 passing tests across 24 files, before the successful pull; this is an earlier revision.
 - Latest local production build after pulling 1ab9f57: initial bundle 317.81 kB raw and 86.18 kB estimated transfer, feature-level lazy chunks, no stylesheet budget warnings in the final output. Component style warning threshold 6 kB; hard limit remains 8 kB. This is a budget adjustment, not a reduction of the stylesheet size.
 - Netlify published 1ab9f57; Render b24d6cc is live. The live proxy returns demo enabled, all four reserved accounts are active, and the project owner confirmed all four hosted logins. The deployed employee directory screenshot shows protected demo identities and instructions.
-- [Recruiter walkthrough and engineering evidence](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/feature/auth-persistence/docs/engineering-evidence.md) · [Live demo](https://stockflow-management.netlify.app/login) · [Backend CI](https://github.com/AriesMaster/StockPurchaseOrderBackend/actions/runs/46280402993) (134 passing tests). The latest paired CI checkpoint is 284 tests.
+- [Recruiter walkthrough and engineering evidence](https://github.com/AriesMaster/StockPurchaseOrderBackend/blob/main/docs/engineering-evidence.md) · [Live demo](https://stockflow-management.netlify.app/login) · [Backend CI](https://github.com/AriesMaster/StockPurchaseOrderBackend/actions/runs/46280402993) (134 passing tests). The latest paired CI checkpoint is 284 tests.
 
 Remaining: application screenshots, complete hosted lifecycle and report acceptance, code quality, architecture, security, performance and observability. Shared demo data is not reset automatically; reserved credentials can be restored without deleting records.
