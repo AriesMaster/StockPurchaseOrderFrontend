@@ -35,12 +35,13 @@
         @if(demoState()==='loading'){
           <div class="demo-status" role="status" aria-live="polite">
             <span class="demo-spinner" aria-hidden="true"></span>
-            <div><strong>Starting the StockFlow demo server</strong><p>The server may take a moment to start. Please wait while we prepare your demo accounts.</p><p>Automatically reconnecting. No need to refresh this page.</p><p aria-live="off">Elapsed time: {{demoElapsedSeconds()}} seconds</p></div>
+            <div><strong>Starting the StockFlow demo server</strong><p>The server may take a moment to start. @if(demoEnabled()){You can select a demo account now. Sign-in may take longer on the first visit.}@else{Please wait while we check demo availability.}</p><p>Automatically reconnecting. No need to refresh this page.</p><p aria-live="off">Elapsed time: {{demoElapsedSeconds()}} seconds</p></div>
           </div>
         } @else if(demoState()==='error'){
           <div class="demo-status" role="status"><div><strong>Demo server is temporarily unavailable</strong><p>Please try again to reconnect.</p></div></div>
           <button type="button" class="btn btn-primary" (click)="retryDemo()">Retry connection</button>
-        } @else if(demoEnabled()){
+        }
+        @if(demoEnabled()){
         <p class="note">Explore StockFlow using the accounts provided below. Select a role to fill the sign-in form, then sign in, or enter the details manually.</p>
         <p class="demo-password">Password for all roles: <code>{{demoPassword}}</code></p>
         @for(account of demoAccounts;track account.email){

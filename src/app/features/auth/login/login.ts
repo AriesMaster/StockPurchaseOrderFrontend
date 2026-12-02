@@ -1,4 +1,5 @@
-import { Component, signal, computed, inject, DestroyRef } from '@angular/core';
+import { Component, signal, computed, inject, DestroyRef, InjectionToken } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 
@@ -8,7 +9,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DemoAvailabilityService } from '../../../core/auth/services/demo-availability.service';
 import { AuthStore } from '../../../core/auth/services/auth.store';
 import { AuthResponse } from '../../../core/auth/models/auth.models';
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../../core/auth/models/demo-accounts';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, isDemoAccount } from '../../../core/auth/models/demo-accounts';
+
+/** Only the deliberately public portfolio host can show demo details before status resolves. */
+export const PUBLIC_DEMO_HOST = new InjectionToken<boolean>('Public StockFlow demo host', {
+  providedIn: 'root',
+  factory: () => inject(DOCUMENT).location?.hostname === 'stockflow-management.netlify.app',
+});
 
 @Component({
   selector: 'app-login',
@@ -32,7 +39,9 @@ export class Login {
   });
 
   private readonly demo = inject(DemoAvailabilityService);
-  readonly demoEnabled=computed(()=>this.demo.state()==='ready');
+  private readonly publicDemoHost = inject(PUBLIC_DEMO_HOST);
+  readonly demoEnabled = computed(() => this.demo.state() === 'ready' ||
+    (this.publicDemoHost && this.demo.state() !== 'disabled'));
   readonly demoState=computed(()=>this.demo.state()==='idle'?'loading':this.demo.state());
   readonly demoElapsedSeconds=this.demo.elapsedSeconds;
   readonly demoAccounts=DEMO_ACCOUNTS;
@@ -72,9 +81,11 @@ export class Login {
     this.pending.set(true);
     this.message.set('');
     const credentials = this.form.getRawValue();
+    const demoSignIn = this.publicDemoHost && isDemoAccount(credentials.email);
     this.http.get<void>('/api/auth/csrf').pipe(
-      switchMap(() => this.http.post<AuthResponse>('/api/auth/login', credentials)),
-      timeout(30000),
+      // A sleeping demo backend may take longer to serve the first request.
+      timeout(demoSignIn ? 90000 : 30000),
+      switchMap(() => this.http.post<AuthResponse>('/api/auth/login', credentials).pipe(timeout(30000))),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => { this.pending.set(false); this.form.controls.password.reset(); }),
     ).subscribe({
@@ -86,6 +97,7 @@ export class Login {
       error: (error: HttpErrorResponse) => {
         this.message.set(error.status === 401 ? 'Invalid email or password.' :
           error.status === 403 ? 'Security verification failed. Please try again.' :
+          demoSignIn ? 'The demo server could not complete sign-in. Select your account and try again.' :
           'Unable to sign in right now. Please try again.');
       },
     });

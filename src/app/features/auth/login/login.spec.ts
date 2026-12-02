@@ -4,10 +4,44 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { describe, it, expect, vi } from 'vitest';
 import { DemoAvailabilityService } from '../../../core/auth/services/demo-availability.service';
-import { Login } from './login';
+import { Login, PUBLIC_DEMO_HOST } from './login';
 import { AuthStore } from '../../../core/auth/services/auth.store';
 
 describe('Login navigation recovery',()=>{
+ it('shows and fills public demo accounts before the status request completes, including on connection failure',()=>{
+  TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:PUBLIC_DEMO_HOST,useValue:true}]});
+  const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelectorAll('.demo-account')).toHaveLength(4);
+  fixture.componentInstance.fillDemo('buyer@stockflow-demo.example');
+  expect(fixture.componentInstance.form.controls.email.value).toBe('buyer@stockflow-demo.example');
+  http.expectOne('/api/demo/status').flush(null,{status:403,statusText:'Forbidden'});
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelectorAll('.demo-account')).toHaveLength(4);
+  expect(fixture.nativeElement.textContent).toContain('Retry connection');
+  fixture.componentInstance.retryDemo();
+  http.expectOne('/api/demo/status').flush({enabled:false});
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.demo-accounts')).toBeNull();
+  http.verify();
+ });
+ it('allows a public demo sign-in to survive a slow CSRF response without retrying the login POST',async()=>{
+  vi.useFakeTimers();
+  try {
+   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:PUBLIC_DEMO_HOST,useValue:true}]});
+   const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
+   http.expectOne('/api/demo/status').flush({enabled:true});
+   fixture.componentInstance.fillDemo('buyer@stockflow-demo.example');
+   fixture.componentInstance.submit();
+   const csrf=http.expectOne('/api/auth/csrf');
+   await vi.advanceTimersByTimeAsync(35000);
+   expect(fixture.componentInstance.pending()).toBe(true);
+   csrf.flush(null,{status:204,statusText:'No Content'});
+   http.expectOne('/api/auth/login').flush(null,{status:401,statusText:'Unauthorized'});
+   expect(fixture.componentInstance.pending()).toBe(false);
+   http.expectNone('/api/auth/login');http.verify();fixture.destroy();
+  } finally { vi.useRealTimers(); }
+ });
  it('shows loading, retries temporary failures and reveals accounts after recovery',async()=>{
   vi.useFakeTimers();
   try {
