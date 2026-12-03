@@ -1,0 +1,7 @@
+@use '../../shared/styles/directory';
+
+@include directory.directory-layout;
+.address{grid-column:1/-1}
+@include directory.form-controls;
+.supplier-name{font-weight:600;min-width:110px}.contact{display:grid;gap:3px;min-width:120px}.contact span{color:#555;font-size:.78rem}
+@include directory.table-feedback;
