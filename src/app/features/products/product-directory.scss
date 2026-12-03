@@ -1,0 +1,7 @@
+@use '../../shared/styles/directory';
+
+@include directory.directory-layout;
+.price{font-variant-numeric:tabular-nums;white-space:nowrap}input:disabled{background:#eee;color:#555} .field-error{font-weight:400;font-size:.78rem;color:#9b2222}
+@include directory.form-controls;
+.product-name{font-weight:600;min-width:110px}
+@include directory.table-feedback;

@@ -14,40 +14,8 @@ import { toApiProblem } from '../../core/api-problem';
 @Component({
  selector:'app-supplier-catalogue',
  imports:[CurrencyPipe,PageHeader,Breadcrumbs],
- template: `
- <app-breadcrumbs [items]="[{label:'Workspace'},{label:'Supplier catalogues'}]" />
- <app-page-header title="Supplier catalogues" description="Assign products and purchasing prices to each supplier." />
- <section class="surface-card editor-card">
- <h2>1. Select a supplier</h2><p class="muted">Search by name, then choose the supplier whose prices you want to manage.</p>
- <form class="toolbar" (submit)="$event.preventDefault();supplierSearch=q.value;loadSuppliers(0)">
- <input #q placeholder="Search active suppliers" aria-label="Search suppliers" maxlength="150"><button type="submit" [disabled]="busy()">Search</button>
- </form>
- @if(suppliers();as data){
- <div class="toolbar"><select #supplier aria-label="Supplier" [value]="supplierId()??''" [disabled]="busy()" (change)="choose(supplier.value)"><option value="">Choose supplier</option>@for(s of data.content;track s.id){<option [value]="s.id">{{s.name}}</option>}</select>
- <button type="button" [disabled]="busy()||data.number===0" (click)="loadSuppliers(data.number-1)">Previous</button><button type="button" [disabled]="busy()||data.number+1>=data.totalPages" (click)="loadSuppliers(data.number+1)">Next</button></div>}
- @if(supplierName()){<p>Selected: <strong>{{supplierName()}}</strong></p>}
- @if(error()){<p role="alert" class="feedback error">{{error()}}</p>}
- @if(notice()){<p role="status" class="feedback success">{{notice()}}</p>}
- </section>
- @if(supplierId()){
- <section class="surface-card editor-card">
- <h2>2. Add a product or change its price</h2>
- <p class="muted">Choose a product and enter the supplier's agreed unit price. Updating an existing assignment replaces its price.</p>
- <form class="toolbar" (submit)="$event.preventDefault();productSearch=pq.value;loadProducts(0)"><input #pq placeholder="Find product by name or SKU" aria-label="Search products" maxlength="150"><button type="submit" [disabled]="busy()">Search</button></form>
- @if(products();as data){
- <div class="toolbar"><select #product aria-label="Product" [disabled]="busy()" [value]="sku()" (change)="selectProduct(product.value)"><option value="">Choose product</option>@for(p of data.content;track p.sku){<option [value]="p.sku">{{p.name}} ({{p.sku}})</option>}</select><button type="button" [disabled]="busy()||data.number===0" (click)="loadProducts(data.number-1)">Previous</button><button type="button" [disabled]="busy()||data.number+1>=data.totalPages" (click)="loadProducts(data.number+1)">Next</button></div>}
- @if(sku()){<div class="toolbar"><strong>{{sku()}}</strong><label>Unit price (ZAR) <input #amount inputmode="decimal" [value]="price()" (input)="price.set(amount.value)" [disabled]="busy()"></label><button class="primary" type="button" [disabled]="busy()||!validPrice()" (click)="save(sku(),NumberValue(),true)">Save supplier price</button></div>}
- </section>
- <section class="surface-card directory">
- <h2>3. Products supplied by {{supplierName()}}</h2><p class="muted">Only active offers for active products can be added to new purchase orders. Changing a price does not change saved orders.</p>
- @if(offers();as data){
- <div class="table-scroll"><table><thead><tr><th>SKU</th><th>Product</th><th>Price</th><th>Availability</th><th>Actions</th></tr></thead><tbody>
- @for(offer of data.content;track offer.sku){<tr><td>{{offer.sku}}</td><td>{{offer.name}}</td><td>{{offer.unitPrice|currency:'ZAR':'R':'1.2-2'}}</td><td>{{offer.active&&offer.productActive?'Active':'Inactive'}}</td><td><button type="button" [disabled]="busy()" (click)="edit(offer)">Edit price</button> <button type="button" [disabled]="busy()||(!offer.active&&!offer.productActive)" (click)="save(offer.sku,offer.unitPrice,!offer.active)">{{offer.active?'Deactivate':'Reactivate'}}</button></td></tr>}@empty{<tr><td colspan="5">This supplier has no assigned products. Choose a product above to add its price.</td></tr>}
- </tbody></table></div><div class="pager"><span>{{data.totalElements}} assignments</span><button type="button" [disabled]="busy()||data.number===0" (click)="loadOffers(data.number-1)">Previous</button><button type="button" [disabled]="busy()||data.number+1>=data.totalPages" (click)="loadOffers(data.number+1)">Next</button></div>}
- </section>}
- `,
- styleUrl:'../purchase-orders/purchase-order-directory.scss',
- styles:[`.editor-card .toolbar{margin-top:12px}.editor-card .toolbar input,.editor-card .toolbar select{flex:1 1 200px;max-width:520px;min-width:0}.editor-card .toolbar label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.editor-card .toolbar label input{flex:1 1 100px;max-width:180px}.editor-card p{margin-top:8px}.directory .table-scroll{margin-top:16px}.directory td:last-child button{margin:3px}`]
+ templateUrl: './supplier-catalogue.html',
+ styleUrls: ['../purchase-orders/purchase-order-directory.scss', './supplier-catalogue.scss']
 })
 export class SupplierCatalogue {
  private readonly supplierApi=inject(SupplierService);private readonly productApi=inject(ProductService);private readonly api=inject(SupplierCatalogueService);private readonly destroy=inject(DestroyRef);

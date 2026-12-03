@@ -16,87 +16,8 @@ import { Employee, EmployeePage, EmployeeRole } from './models/employee.models';
 @Component({
   selector: 'app-employee-directory',
   imports: [MatDialogModule, ReactiveFormsModule, DatePipe, PageHeader, Breadcrumbs],
-  template: `
-    <app-breadcrumbs [items]="[{label: 'Workspace'}, {label: 'Employees'}]" />
-    <app-page-header title="Employees" description="View employee accounts and their access to StockFlow." />
-    @if (hasDemoAccounts()) {
-      <aside class="demo-explanation" aria-label="Demo account protection"><strong>Why are demo accounts protected?</strong><p>The four shared demo accounts keep their assigned roles and active status so other visitors can always sign in. Use Add employee with fictional details to test role changes, deactivation and reactivation on a new account.</p></aside>
-    }
-    <section class="surface-card directory" aria-label="Create employee">
-      <div class="toolbar"><h2>Employee accounts</h2><button class="primary" type="button" [disabled]="saving()" [attr.aria-expanded]="creating()" (click)="toggleCreate()">{{ creating() ? 'Cancel' : 'Add employee' }}</button></div>
-      @if (notice()) { <p role="status">{{ notice() }}</p> }
-      @if (creating()) {
-        <form [formGroup]="form" (ngSubmit)="create()" novalidate>
-          <div class="fields">
-            <label>Email address<input type="email" formControlName="email" autocomplete="off" maxlength="254" /></label>
-            <label>Role<select formControlName="role"><option value="PURCHASING_OFFICER">Purchasing Officer</option><option value="APPROVER">Approver</option><option value="WAREHOUSE_OFFICER">Warehouse Officer</option></select></label>
-            <label>Initial password<input type="password" formControlName="password" autocomplete="new-password" maxlength="128" /><small>15–128 characters. Share securely with the employee.</small></label>
-          </div>
-          @if (form.controls.email.touched && form.controls.email.invalid) { <p role="alert">Enter a valid email address.</p> }
-          @if (form.controls.password.touched && form.controls.password.invalid) { <p role="alert">Enter a password of 15–128 characters.</p> }
-          @if (createError()) { <p role="alert">{{ createError() }}</p> }
-          <button class="primary" type="submit" [disabled]="saving() || loading()">{{ saving() ? 'Creating…' : 'Create employee' }}</button>
-        </form>
-      }
-    </section>
-    <section class="surface-card directory" aria-label="Employee directory" [attr.aria-busy]="loading()">
-      <div class="toolbar"><h2>Employee directory</h2><button type="button" [disabled]="loading() || saving()" (click)="load(page()?.number ?? 0)">Refresh</button></div>
-      @if (editError()) { <p role="alert">{{ editError() }}</p> }
-      @if (editing(); as employee) {
-        <div class="edit-panel">
-          <h2>Change role for {{ employee.email }}</h2>
-          <label>New role<select [formControl]="roleControl">
-            <option value="PURCHASING_OFFICER">Purchasing Officer</option>
-            <option value="APPROVER">Approver</option>
-            <option value="WAREHOUSE_OFFICER">Warehouse Officer</option>
-          </select></label>
-          <p>Changing permissions signs the employee out of existing sessions.</p>
-          <div class="controls"><button class="primary" type="button" [disabled]="saving() || loading() || roleControl.value === employee.role" (click)="requestRoleChange(employee)">Save role</button><button type="button" [disabled]="saving()" (click)="editing.set(null)">Cancel</button></div>
-        </div>
-      }
-      @if (loading()) { <p role="status">Loading employees…</p> }
-      @if (error()) { <p role="alert">{{ error() }}</p> }
-      @if (page(); as data) {
-        @if (data.content.length) {
-          <div class="table-scroll" tabindex="0" aria-label="Employee records">
-            <table><thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
-              <tbody>@for (employee of data.content; track employee.id) {
-                <tr><td>{{ employee.email }}</td><td>{{ roleLabels[employee.role] }}</td><td><span class="status" [class.inactive]="!employee.enabled">{{ employee.enabled ? 'Active' : 'Inactive' }}</span></td><td>{{ employee.createdAt | date:'mediumDate' }}</td><td><div class="row-actions">@if (!protectedEmployee(employee)) { <button type="button" [disabled]="saving() || loading() || creating()" (click)="editRole(employee)">Edit role</button> <button type="button" [disabled]="saving() || loading() || creating()" (click)="requestStatus(employee)">{{ employee.enabled ? 'Deactivate' : 'Reactivate' }}</button> } @else { <small>{{ isSharedDemo(employee) ? 'Protected demo account' : 'Protected administrator' }}</small> }</div></td></tr>
-              }</tbody>
-            </table>
-          </div>
-        } @else { <p>No employees found.</p> }
-        <div class="toolbar pagination">
-          <span>{{ data.totalElements }} {{ data.totalElements === 1 ? 'employee' : 'employees' }} · Page {{ data.totalPages ? data.number + 1 : 0 }} of {{ data.totalPages }}</span>
-          <div class="controls"><button type="button" [disabled]="loading() || saving() || data.number === 0" (click)="load(data.number - 1)">Previous</button><button type="button" [disabled]="loading() || saving() || data.number + 1 >= data.totalPages" (click)="load(data.number + 1)">Next</button></div>
-        </div>
-      }
-    </section>
-  `,
-  styles: [`
-    .demo-explanation { margin-top:16px; padding:14px 16px; border:1px solid #ddd; border-radius:8px; background:#f7f7f7; font-size:.85rem; line-height:1.5; } .demo-explanation p { margin-top:5px; }
-    .row-actions { display:flex; gap:8px; flex-wrap:wrap; }
-    .edit-panel { display:grid; gap:12px; padding:16px; margin-bottom:16px; border:1px solid var(--border-color); border-radius:8px; }
-    .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px; margin-bottom:16px; }
-    label { display:flex; flex-direction:column; gap:6px; font-size:.9rem; font-weight:600; }
-    input,select { width:100%; padding:10px; border:1px solid #aaa; border-radius:8px; background:white; color:#111; }
-    small { font-weight:400; color:var(--secondary-text); }
-    button.primary { background:#111; color:white; }
-    .directory { margin-top:24px; padding:clamp(16px,3vw,32px); }
-    .toolbar,.controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-    .toolbar { justify-content:space-between; margin-bottom:16px; }
-    h2 { font-size:1.1rem; }
-    .table-scroll { overflow-x:auto; }
-    table { width:100%; border-collapse:collapse; text-align:left; font-size:.875rem; }
-    th,td { padding:14px 12px; border-bottom:1px solid var(--border-color); white-space:nowrap; }
-    th { color:var(--secondary-text); background:var(--surface-color); }
-    .status { background:#e9f4eb; color:#235b32; padding:4px 10px; border-radius:20px; }
-    .status.inactive { background:#eee; color:#555; }
-    .pagination { margin:20px 0 0; font-size:.85rem; }
-    button { background:white; border:1px solid #aaa; border-radius:8px; padding:8px 12px; cursor:pointer; }
-    button:disabled { opacity:.5; cursor:default; }
-    [role=alert] { color:#9b2222; margin-bottom:12px; }
-  `]
+  templateUrl: './employee-directory.html',
+  styleUrl: './employee-directory.scss'
 })
 export class EmployeeDirectory {
   private readonly auth = inject(AuthStore);
