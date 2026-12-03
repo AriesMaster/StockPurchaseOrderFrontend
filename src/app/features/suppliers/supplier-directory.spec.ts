@@ -165,4 +165,38 @@ describe('SupplierDirectory', () => {
     expect(component.error()).toContain('Unable to load suppliers');
     expect(component.loading()).toBe(false);
   });
+  it('cancels an older search and retains only the latest result', () => {
+    const older = new Subject<SupplierPage>();
+    const newer = new Subject<SupplierPage>();
+    api.list.mockReturnValueOnce(older).mockReturnValueOnce(newer);
+    component.query.setValue('old');
+    component.search();
+    expect(component.loading()).toBe(true);
+    component.query.setValue('new');
+    component.search();
+    expect(api.list).toHaveBeenLastCalledWith(0, 10, 'new');
+    expect(older.observed).toBe(false);
+    expect(component.loading()).toBe(true);
+    older.next({ ...page, totalElements: 999 });
+    older.error(new Error('obsolete request'));
+    expect(component.error()).toBe('');
+    expect(component.loading()).toBe(true);
+    const latest = { ...page, totalElements: 1 };
+    newer.next(latest);
+    newer.complete();
+    expect(component.page()).toEqual(latest);
+    expect(component.loading()).toBe(false);
+  });
+
+  it('cancels a pending search when the status filter changes', () => {
+    const pending = new Subject<SupplierPage>();
+    api.list.mockReturnValueOnce(pending);
+    component.query.setValue('filter');
+    component.search();
+    component.changeStatusFilter('inactive');
+    expect(pending.observed).toBe(false);
+    expect(api.list).toHaveBeenLastCalledWith(0, 10, 'filter', false);
+    expect(component.loading()).toBe(false);
+  });
+
 });

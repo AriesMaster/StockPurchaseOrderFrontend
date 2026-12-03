@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, timeout, Observable } from 'rxjs';
+import { finalize, timeout, Observable, Subscription } from 'rxjs';
 import { AuthStore } from '../../core/auth/services/auth.store';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { Breadcrumbs } from '../../shared/components/breadcrumbs/breadcrumbs';
@@ -36,21 +36,22 @@ export class ProductDirectory {
  readonly statusFilter=signal<'all'|'active'|'inactive'>('all');
  private appliedStatus: boolean | undefined;
  changePageSize(value:string){
-  if(this.busy())return;
+  if(this.saving())return;
   const size=Number(value);
   if(![10,20,50].includes(size))return;
   this.pageSize.set(size);this.load(0);
  }
  changeStatusFilter(value:string){
-  if(this.busy() || !['all','active','inactive'].includes(value))return;
+  if(this.saving() || !['all','active','inactive'].includes(value))return;
   this.statusFilter.set(value as 'all'|'active'|'inactive');
   this.appliedStatus=value==='all'?undefined:value==='active';this.load(0);
  }
  clearFilters(){
-  if(this.busy())return;
+  if(this.saving())return;
   this.query.reset();this.statusFilter.set('all');this.appliedStatus=undefined;this.search();
  }
  private appliedSearch='';
+ private listRequest?: Subscription;
  readonly form=this.fb.nonNullable.group({
   sku:['',[Validators.required,Validators.maxLength(80),Validators.pattern(/^[A-Za-z0-9][A-Za-z0-9._-]*$/)]],
   name:['',[Validators.required,Validators.maxLength(150),Validators.pattern(/.*\S.*/s)]],
@@ -58,11 +59,13 @@ export class ProductDirectory {
  });
  constructor(){this.load(0);}
  busy(){return this.loading() || this.saving();}
- search(){if(this.busy() || this.query.invalid)return;this.appliedSearch=this.query.value.trim();this.load(0);}
+ search(){if(this.saving() || this.query.invalid)return;this.appliedSearch=this.query.value.trim();this.load(0);}
  load(number:number){
-  if(this.loading() || number<0)return;
+  if(number<0)return;
+  // Cancel the previous read before setting loading for the replacement.
+  this.listRequest?.unsubscribe();
   this.loading.set(true);this.error.set('');
-  (this.appliedStatus===undefined ? this.api.list(number,this.pageSize(),this.appliedSearch) : this.api.list(number,this.pageSize(),this.appliedSearch,this.appliedStatus)).pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.loading.set(false))).subscribe({
+  this.listRequest = (this.appliedStatus===undefined ? this.api.list(number,this.pageSize(),this.appliedSearch) : this.api.list(number,this.pageSize(),this.appliedSearch,this.appliedStatus)).pipe(timeout(30000),takeUntilDestroyed(this.destroy),finalize(()=>this.loading.set(false))).subscribe({
    next:data=>this.page.set(data),error:()=>{this.page.set(null);this.error.set('Unable to load products. Please retry.');}
   });
  }
