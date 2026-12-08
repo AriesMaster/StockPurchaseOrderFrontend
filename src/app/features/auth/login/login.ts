@@ -4,9 +4,9 @@ import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angula
 import { RouterLink, Router } from '@angular/router';
 
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { switchMap, finalize, timeout } from 'rxjs';
+import { switchMap, finalize, timeout, throwError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DemoAvailabilityService } from '../../../core/auth/services/demo-availability.service';
+import { DemoAvailabilityService, DEMO_STARTUP_WINDOW_MS, retryDemoRequest } from '../../../core/auth/services/demo-availability.service';
 import { AuthStore } from '../../../core/auth/services/auth.store';
 import { AuthResponse } from '../../../core/auth/models/auth.models';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, isDemoAccount } from '../../../core/auth/models/demo-accounts';
@@ -82,9 +82,16 @@ export class Login {
     this.message.set('');
     const credentials = this.form.getRawValue();
     const demoSignIn = this.publicDemoHost && isDemoAccount(credentials.email);
-    this.http.get<void>('/api/auth/csrf').pipe(
-      // A sleeping demo backend may take longer to serve the first request.
-      timeout(demoSignIn ? 90000 : 30000),
+    const csrf = this.http.get<void>('/api/auth/csrf');
+    // Join the existing warm-up. Retry only safe preflight GETs if the server sleeps again.
+    // The entire demo preflight has one deadline, including availability and CSRF.
+    const preflight = demoSignIn ? this.demo.whenResolved().pipe(
+      switchMap(result => result === 'ready'
+        ? retryDemoRequest(csrf)
+        : throwError(() => new HttpErrorResponse({status:503}))),
+      timeout(DEMO_STARTUP_WINDOW_MS)
+    ) : csrf.pipe(timeout(30000));
+    preflight.pipe(
       switchMap(() => this.http.post<AuthResponse>('/api/auth/login', credentials).pipe(timeout(30000))),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => { this.pending.set(false); this.form.controls.password.reset(); }),
@@ -95,7 +102,8 @@ export class Login {
         void this.openWorkspace();
       },
       error: (error: HttpErrorResponse) => {
-        this.message.set(error.status === 401 ? 'Invalid email or password.' :
+        this.message.set(demoSignIn && this.demo.state() === 'disabled' ? 'Demo sign-in is currently disabled.' :
+          error.status === 401 ? 'Invalid email or password.' :
           error.status === 403 ? 'Security verification failed. Please try again.' :
           demoSignIn ? 'The demo server could not complete sign-in. Select your account and try again.' :
           'Unable to sign in right now. Please try again.');

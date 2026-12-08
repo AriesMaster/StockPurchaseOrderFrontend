@@ -25,7 +25,30 @@ describe('Login navigation recovery',()=>{
   expect(fixture.nativeElement.querySelector('.demo-accounts')).toBeNull();
   http.verify();
  });
- it('allows a public demo sign-in to survive a slow CSRF response without retrying the login POST',async()=>{
+ it('waits through a 195-second demo cold start and submits login only once',async()=>{
+  vi.useFakeTimers();
+  try {
+   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:PUBLIC_DEMO_HOST,useValue:true}]});
+   const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
+   fixture.componentInstance.fillDemo('buyer@stockflow-demo.example');
+   fixture.componentInstance.submit();
+   fixture.componentInstance.submit();
+   for(let i=0;i<39;i++){
+    http.expectOne('/api/demo/status').flush(null,{status:503,statusText:'Unavailable'});
+    http.expectNone('/api/auth/csrf');
+    http.expectNone('/api/auth/login');
+    await vi.advanceTimersByTimeAsync(5000);
+   }
+   expect(fixture.componentInstance.pending()).toBe(true);
+   expect(fixture.componentInstance.demoElapsedSeconds()).toBe(195);
+   http.expectOne('/api/demo/status').flush({enabled:true});
+   http.expectOne('/api/auth/csrf').flush(null,{status:204,statusText:'No Content'});
+   http.expectOne('/api/auth/login').flush(null,{status:401,statusText:'Unauthorized'});
+   expect(fixture.componentInstance.pending()).toBe(false);
+   http.expectNone('/api/auth/login');http.verify();fixture.destroy();
+  } finally { vi.useRealTimers(); }
+ });
+ it('retries a transient CSRF GET without repeating the login POST',async()=>{
   vi.useFakeTimers();
   try {
    TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:PUBLIC_DEMO_HOST,useValue:true}]});
@@ -33,14 +56,44 @@ describe('Login navigation recovery',()=>{
    http.expectOne('/api/demo/status').flush({enabled:true});
    fixture.componentInstance.fillDemo('buyer@stockflow-demo.example');
    fixture.componentInstance.submit();
-   const csrf=http.expectOne('/api/auth/csrf');
-   await vi.advanceTimersByTimeAsync(35000);
-   expect(fixture.componentInstance.pending()).toBe(true);
-   csrf.flush(null,{status:204,statusText:'No Content'});
-   http.expectOne('/api/auth/login').flush(null,{status:401,statusText:'Unauthorized'});
+   http.expectOne('/api/auth/csrf').flush(null,{status:504,statusText:'Gateway Timeout'});
+   http.expectNone('/api/auth/login');
+   await vi.advanceTimersByTimeAsync(5000);
+   http.expectOne('/api/auth/csrf').flush(null,{status:204,statusText:'No Content'});
+   http.expectOne('/api/auth/login').flush(null,{status:503,statusText:'Unavailable'});
+   await vi.advanceTimersByTimeAsync(5000);
+   http.expectNone('/api/auth/login');
    expect(fixture.componentInstance.pending()).toBe(false);
-   http.expectNone('/api/auth/login');http.verify();fixture.destroy();
+   http.verify();fixture.destroy();
   } finally { vi.useRealTimers(); }
+ });
+ it('stops polling and releases the sign-in button at the four-minute deadline',async()=>{
+  vi.useFakeTimers();
+  try {
+   TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:PUBLIC_DEMO_HOST,useValue:true}]});
+   const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
+   fixture.componentInstance.fillDemo('buyer@stockflow-demo.example');
+   fixture.componentInstance.submit();
+   for(let i=0;i<48;i++){
+    http.expectOne('/api/demo/status').flush(null,{status:503,statusText:'Unavailable'});
+    await vi.advanceTimersByTimeAsync(5000);
+   }
+   expect(fixture.componentInstance.demoState()).toBe('error');
+   expect(fixture.componentInstance.pending()).toBe(false);
+   http.expectNone('/api/auth/csrf');http.expectNone('/api/auth/login');
+   await vi.advanceTimersByTimeAsync(10000);
+   http.expectNone('/api/demo/status');http.verify();fixture.destroy();
+  } finally { vi.useRealTimers(); }
+ });
+ it('does not send a demo login after availability reports disabled',()=>{
+  TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:PUBLIC_DEMO_HOST,useValue:true}]});
+  const fixture=TestBed.createComponent(Login),http=TestBed.inject(HttpTestingController);
+  fixture.componentInstance.fillDemo('buyer@stockflow-demo.example');
+  fixture.componentInstance.submit();
+  http.expectOne('/api/demo/status').flush({enabled:false});
+  expect(fixture.componentInstance.pending()).toBe(false);
+  expect(fixture.componentInstance.message()).toContain('disabled');
+  http.expectNone('/api/auth/csrf');http.expectNone('/api/auth/login');http.verify();
  });
  it('shows loading, retries temporary failures and reveals accounts after recovery',async()=>{
   vi.useFakeTimers();
