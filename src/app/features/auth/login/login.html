@@ -23,7 +23,7 @@
       @if (form.controls.password.touched && form.controls.password.invalid) {
         <p class="error">Enter your password.</p>
       }
-      <button class="btn btn-primary submit" type="submit" [disabled]="pending()">{{ pending() ? 'Signing in…' : 'Sign in' }}</button>
+      <button class="btn btn-primary submit" type="submit" [disabled]="pending()">{{ pending() ? (demoState() === 'loading' ? 'Waiting for server…' : 'Signing in…') : 'Sign in' }}</button>
       @if (message()) { <p role="alert" class="login-error">{{ message() }}</p> }
     </form>}
     <p class="note">{{demoEnabled()?'Use your employee credentials or choose a recruiter demo account.':demoState()==='disabled'?'Access is by invitation only. Contact your administrator for an account.':'Use your employee credentials or wait for demo availability.'}}</p>
@@ -35,7 +35,7 @@
         @if(demoState()==='loading'){
           <div class="demo-status" role="status" aria-live="polite">
             <span class="demo-spinner" aria-hidden="true"></span>
-            <div><strong>Starting the StockFlow demo server</strong><p>The server may take a moment to start. @if(demoEnabled()){You can select a demo account now. Sign-in may take longer on the first visit.}@else{Please wait while we check demo availability.}</p><p>Automatically reconnecting. No need to refresh this page.</p><p aria-live="off">Elapsed time: {{demoElapsedSeconds()}} seconds</p></div>
+            <div><strong>Starting the StockFlow demo server</strong><p>The server may take several minutes to start after inactivity. @if(demoEnabled()){You can select a demo account now. Sign-in may take longer on the first visit.}@else{Please wait while we check demo availability.}</p><p>Automatically reconnecting for up to four minutes. No need to refresh this page.</p><p aria-live="off">Elapsed time: {{demoElapsedSeconds()}} seconds</p></div>
           </div>
         } @else if(demoState()==='error'){
           <div class="demo-status" role="status"><div><strong>Demo server is temporarily unavailable</strong><p>Please try again to reconnect.</p></div></div>
